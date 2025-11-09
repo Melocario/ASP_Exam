@@ -1,0 +1,829 @@
+@model object
+@{
+    ViewData["Title"] = "Group Attendance";
+    var groups = ViewBag.Groups as IEnumerable<StudentAttendanceSystem.Models.Group> ?? new List<StudentAttendanceSystem.Models.Group>();
+    var subjects = ViewBag.Subjects as IEnumerable<StudentAttendanceSystem.Models.Subject> ?? new List<StudentAttendanceSystem.Models.Subject>();
+    var teachers = ViewBag.Teachers as IEnumerable<StudentAttendanceSystem.Models.Teacher> ?? new List<StudentAttendanceSystem.Models.Teacher>();
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">
+                        <i class="fas fa-clipboard-list me-2"></i>Group Attendance
+                    </h3>
+                    <div class="badge bg-info">
+                        Groups: @groups.Count() | Subjects: @subjects.Count() | Teachers: @teachers.Count()
+                    </div>
+                </div>
+                <div class="card-body">
+                    
+                    @if (!groups.Any() || !subjects.Any())
+                    {
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Setup Required:</strong>
+                            @if (!groups.Any())
+                            {
+                                <span>No groups are available. Please create groups first.</span>
+                            }
+                            @if (!subjects.Any())
+                            {
+                                <span>No subjects are available. Please create subjects first.</span>
+                            }
+                            <br><small>You can seed sample data from the main dashboard if you're an admin.</small>
+                            <br><a href="/Dashboard/DebugGroups" target="_blank" class="btn btn-sm btn-info mt-2">Debug: View Groups Data</a>
+                        </div>
+                    }
+                    
+                    <!-- Session Configuration -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <label for="groupSelect" class="form-label">Select Group</label>
+                            <select id="groupSelect" class="form-select" required>
+                                <option value="">Choose a group...</option>
+                                @foreach (var group in groups)
+                                {
+                                    @if (group.Name == "FT SD M 16")
+                                    {
+                                        <option value="@group.Id" selected>@group.Name</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@group.Id">@group.Name</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="subjectSelect" class="form-label">Select Subject</label>
+                            <select id="subjectSelect" class="form-select" required>
+                                <option value="">Choose a subject...</option>
+                                @foreach (var subject in subjects)
+                                {
+                                    <option value="@subject.Id">@subject.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="teacherSelect" class="form-label">Select Teacher</label>
+                            <select id="teacherSelect" class="form-select">
+                                <option value="">Choose a teacher...</option>
+                                @foreach (var teacher in teachers)
+                                {
+                                    <option value="@teacher.Id">@(teacher.User?.FirstName + " " + teacher.User?.LastName)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button id="loadStudentsBtn" class="btn btn-outline-primary me-2" disabled>
+                                <i class="fas fa-sync me-1"></i>Reload Students
+                            </button>
+                            <button id="startSessionBtn" class="btn btn-success" style="display: none;">
+                                <i class="fas fa-play me-1"></i>Start Session
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Alert Messages -->
+                    <div id="alertContainer"></div>
+
+                    <!-- Session Info -->
+                    <div id="sessionInfo" class="alert alert-info" style="display: none;">
+                        <h6 class="mb-2"><i class="fas fa-info-circle me-1"></i>Active Session</h6>
+                        <div id="sessionDetails"></div>
+                    </div>
+
+                    <!-- Students Table -->
+                    <div id="studentsSection" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5><i class="fas fa-users me-2"></i>Students</h5>
+                            <div class="text-muted small">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Use the radio buttons in the header to mark all students with the same status
+                            </div>
+                        </div>
+
+                        <!-- Attendance Legend -->
+                        <div class="d-flex flex-wrap align-items-center mb-3 gap-3">
+                            <span class="d-flex align-items-center">
+                                <span class="attendance-dot bg-primary me-1"></span>
+                                <small>Homework Assignments</small>
+                            </span>
+                            <span class="d-flex align-items-center">
+                                <span class="attendance-dot bg-purple me-1"></span>
+                                <small>Classwork</small>
+                            </span>
+                            <span class="d-flex align-items-center">
+                                <span class="attendance-dot bg-warning me-1"></span>
+                                <small>Control</small>
+                            </span>
+                            <span class="d-flex align-items-center">
+                                <span class="attendance-dot bg-danger me-1"></span>
+                                <small>Thematic</small>
+                            </span>
+                            <span class="d-flex align-items-center">
+                                <span class="attendance-dot bg-light-purple me-1"></span>
+                                <small>Practical assignments</small>
+                            </span>
+                            <span class="d-flex align-items-center">
+                                <span class="attendance-dot bg-light-red me-1"></span>
+                                <small>Absence</small>
+                            </span>
+                            <span class="d-flex align-items-center">
+                                <span class="attendance-dot bg-light-gray me-1"></span>
+                                <small>Lateness</small>
+                            </span>
+                            <span class="d-flex align-items-center">
+                                <span class="attendance-dot bg-orange me-1"></span>
+                                <small>Comment</small>
+                            </span>
+                        </div>
+
+                        <div class="table-container">
+                            <div class="p-2 bg-light">
+                                <table class="table table-bordered attendance-calendar-table">
+                                <thead>
+                                    <tr style="border-color: rgba(128, 128, 128, 0.397);">
+                                        <th style="background: rgba(201, 199, 199, 0.445); color: gray; min-width: 120px; position: sticky; left: 0; z-index: 10;">Student</th>
+                                        <th id="dateHeaders" style="background: rgba(201, 199, 199, 0.445); color: gray; text-align: center; min-width: 80px;">
+                                            <!-- Date headers will be generated here -->
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody id="studentsTableBody">
+                                    <tr>
+                                        <td colspan="20" class="text-center py-4">
+                                            <div class="text-muted">
+                                                <i class="fas fa-users fs-1 d-block mb-2"></i>
+                                                <p class="mb-0">Please load students to mark attendance</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <button id="saveAttendanceBtn" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save me-2"></i>Save Attendance
+                            </button>
+                            <button id="viewHistoryBtn" class="btn btn-info btn-lg ms-2">
+                                <i class="fas fa-history me-2"></i>View History
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Attendance History -->
+                    <div id="historySection" style="display: none;">
+                        <hr class="my-4">
+                        <h5><i class="fas fa-history me-2"></i>Recent Attendance Sessions</h5>
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead class="table-secondary">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Subject</th>
+                                        <th>Teacher</th>
+                                        <th>Present</th>
+                                        <th>Absent</th>
+                                        <th>Late</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTableBody">
+                                    <!-- History will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .attendance-calendar-table {
+        font-size: 12px;
+    }
+    
+    .attendance-calendar-table tbody tr {
+        vertical-align: middle;
+    }
+    
+    .attendance-calendar-table tbody td {
+        padding: 4px;
+        border: 1px solid #dee2e6;
+    }
+    
+    .attendance-calendar-table thead th {
+        padding: 4px;
+        border: 1px solid #dee2e6;
+        vertical-align: middle;
+    }
+    
+    .attendance-dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        display: inline-block;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+    
+    .attendance-dot:hover {
+        transform: scale(1.2);
+    }
+    
+    .attendance-dot-placeholder {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1px dashed #ccc;
+        display: inline-block;
+    }
+    
+    .attendance-date-container:hover .attendance-dot-placeholder {
+        border-color: #007bff;
+        background-color: rgba(0, 123, 255, 0.1);
+    }
+    
+    /* Attendance type colors */
+    .bg-purple {
+        background-color: #6f42c1 !important;
+    }
+    
+    .bg-light-purple {
+        background-color: #e2d5f1 !important;
+    }
+    
+    .bg-light-red {
+        background-color: #f8d7da !important;
+    }
+    
+    .bg-light-gray {
+        background-color: #f8f9fa !important;
+        border: 1px solid #dee2e6;
+    }
+    
+    .bg-orange {
+        background-color: #fd7e14 !important;
+    }
+    
+    /* Sticky student column */
+    .attendance-calendar-table td:first-child,
+    .attendance-calendar-table th:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 10;
+        background: white;
+        border-right: 2px solid #dee2e6;
+    }
+    
+    /* Legend dots */
+    .attendance-dot.legend {
+        margin-right: 5px;
+        width: 12px;
+        height: 12px;
+    }
+    
+    /* Horizontal scroll for table */
+    .table-container {
+        overflow-x: auto;
+        max-width: 100%;
+    }
+    
+    /* Responsive design */
+    @@media (max-width: 768px) {
+        .attendance-calendar-table {
+            font-size: 10px;
+        }
+        
+        .attendance-calendar-table th,
+        .attendance-calendar-table td {
+            min-width: 60px;
+        }
+        
+        .attendance-dot {
+            width: 14px;
+            height: 14px;
+        }
+    }
+</style>
+
+<script>
+    let currentSessionId = null;
+    let studentsData = [];
+
+    // DOM elements
+    const groupSelect = document.getElementById('groupSelect');
+    const subjectSelect = document.getElementById('subjectSelect');
+    const teacherSelect = document.getElementById('teacherSelect');
+    const loadStudentsBtn = document.getElementById('loadStudentsBtn');
+    const startSessionBtn = document.getElementById('startSessionBtn');
+    const studentsSection = document.getElementById('studentsSection');
+    const studentsTableBody = document.getElementById('studentsTableBody');
+    const sessionInfo = document.getElementById('sessionInfo');
+    const sessionDetails = document.getElementById('sessionDetails');
+    const saveAttendanceBtn = document.getElementById('saveAttendanceBtn');
+    const viewHistoryBtn = document.getElementById('viewHistoryBtn');
+    const historySection = document.getElementById('historySection');
+    const historyTableBody = document.getElementById('historyTableBody');
+    const alertContainer = document.getElementById('alertContainer');
+
+    // Event listeners
+    groupSelect.addEventListener('change', function() {
+        validateForm();
+        // Auto-load students when group is selected
+        if (this.value) {
+            loadStudents();
+        } else {
+            // Clear students if no group selected
+            studentsData = [];
+            renderStudentsTable();
+            studentsSection.style.display = 'none';
+            startSessionBtn.style.display = 'none';
+        }
+    });
+    subjectSelect.addEventListener('change', validateForm);
+    loadStudentsBtn.addEventListener('click', loadStudents);
+    startSessionBtn.addEventListener('click', startAttendanceSession);
+    saveAttendanceBtn.addEventListener('click', saveAttendance);
+    viewHistoryBtn.addEventListener('click', loadAttendanceHistory);
+    // Auto-load students on page load if group is pre-selected
+    document.addEventListener('DOMContentLoaded', function() {
+        // Check if a group is already selected (like FT SD M 16)
+        if (groupSelect.value) {
+            console.log('Auto-loading students for pre-selected group:', groupSelect.options[groupSelect.selectedIndex].text);
+            loadStudents();
+        }
+        validateForm();
+    });
+
+    function validateForm() {
+        const groupId = groupSelect.value;
+        const subjectId = subjectSelect.value;
+        
+        // Enable reload button when group is selected
+        loadStudentsBtn.disabled = !groupId;
+        
+        // Show start session button when both group and subject are selected and students are loaded
+        if (groupId && subjectId && studentsData.length > 0) {
+            startSessionBtn.style.display = 'inline-block';
+        } else {
+            startSessionBtn.style.display = 'none';
+        }
+    }
+
+    function showAlert(message, type = 'info') {
+        const alertHtml = `
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        alertContainer.innerHTML = alertHtml;
+    }
+
+    function loadStudents() {
+        const groupId = groupSelect.value;
+        const groupName = groupSelect.options[groupSelect.selectedIndex].text;
+        
+        if (!groupId) {
+            showAlert('Please select a group first.', 'warning');
+            return;
+        }
+
+        console.log(`Loading students for group: ${groupName} (ID: ${groupId})`);
+
+        // Hardcoded data for FT SD M 16 group only - using actual student images
+        if (groupName === 'FT SD M 16') {
+            console.log('Loading hardcoded data for FT SD M 16 with actual student images');
+            const hardcodedStudents = [
+                { Id: 1, Name: "Chhiv Serhout", Avatar: "/images/students/Chhiv Serhout.webp" },
+                { Id: 2, Name: "Chhon Sophea", Avatar: "/images/students/Chhon Sophea.webp" },
+                { Id: 3, Name: "Long Tithvisal", Avatar: "/images/students/Long Tithvisal.webp" },
+                { Id: 4, Name: "Maky Ratharo", Avatar: "/images/students/Maky Ratharo.webp" },
+                { Id: 5, Name: "Oum Sokchanmony", Avatar: "/images/students/Oum Sokchanmony.webp" },
+                { Id: 6, Name: "Pan Seavmey", Avatar: "/images/students/Pan Seavmey.webp" },
+                { Id: 7, Name: "Phon Seyhaksetha", Avatar: "/images/students/Phon Seyhaksetha.webp" },
+                { Id: 8, Name: "Ren Ly Longheng", Avatar: "/images/students/Ren Ly Longheng.webp" },
+                { Id: 9, Name: "Sann Sothearith", Avatar: "/images/students/Sann Sothearith.webp" },
+                { Id: 10, Name: "Than Reaksmey", Avatar: "/images/students/Than Reaksmey.webp" },
+                { Id: 11, Name: "Thay Vichet", Avatar: "/images/students/Thay Vichet.webp" },
+                { Id: 12, Name: "Top Leangmenglong", Avatar: "/images/students/Top Leangmenglong.webp" }
+            ];
+            
+            studentsData = hardcodedStudents;
+            renderStudentsTable();
+            studentsSection.style.display = 'block';
+            startSessionBtn.style.display = 'inline-block';
+            showAlert(`Loaded ${hardcodedStudents.length} students for attendance marking.`, 'success');
+            return;
+        }
+
+        // For all other groups, use database API
+        fetch(`/Dashboard/GetStudentsForAttendance?groupId=${groupId}`)
+            .then(response => response.json())
+            .then(students => {
+                console.log(`Loaded ${students.length} students from database for ${groupName}`);
+                studentsData = students;
+                renderStudentsTable();
+                studentsSection.style.display = 'block';
+                startSessionBtn.style.display = 'inline-block';
+                showAlert(`Loaded ${students.length} students for attendance marking.`, 'success');
+            })
+            .catch(error => {
+                console.error('Error loading students:', error);
+                showAlert('Error loading students. Please try again.', 'danger');
+            });
+    }
+
+    function generateCalendarDates() {
+        const dates = [];
+        const today = new Date();
+        
+        // Generate dates for the current week and next few days
+        for (let i = -7; i <= 14; i++) {
+            const date = new Date(today);
+            date.setDate(today.getDate() + i);
+            dates.push(date);
+        }
+        
+        return dates;
+    }
+
+    function renderCalendarHeader() {
+        const dates = generateCalendarDates();
+        const dateHeadersContainer = document.getElementById('dateHeaders');
+        const headerRow = dateHeadersContainer.parentElement;
+        
+        // Clear existing headers except student column
+        headerRow.innerHTML = '<th style="background: rgba(201, 199, 199, 0.445); color: gray; min-width: 120px; position: sticky; left: 0; z-index: 10;">Student</th>';
+        
+        dates.forEach(date => {
+            const th = document.createElement('th');
+            th.style.cssText = 'background: rgba(201, 199, 199, 0.445); color: gray; text-align: center; min-width: 80px; font-size: 11px; padding: 8px 4px;';
+            
+            const dateStr = date.toLocaleDateString('en-US', { 
+                month: '2-digit', 
+                day: '2-digit', 
+                year: 'numeric' 
+            });
+            
+            const timeSlot1 = '10:00 - 11:20';
+            const timeSlot2 = '08:30 - 09:50';
+            
+            // Alternate time slots
+            const timeSlot = date.getDate() % 2 === 0 ? timeSlot1 : timeSlot2;
+            
+            th.innerHTML = `
+                <div>${dateStr}</div>
+                <div style="font-size: 10px; color: #666;">${timeSlot}</div>
+            `;
+            
+            headerRow.appendChild(th);
+        });
+    }
+
+    function renderStudentsTable() {
+        const tbody = studentsTableBody;
+        const dates = generateCalendarDates();
+        
+        // First render the header
+        renderCalendarHeader();
+        
+        tbody.innerHTML = '';
+
+        if (studentsData.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="${dates.length + 1}" class="text-center py-4">
+                        <div class="text-muted">
+                            <i class="fas fa-users fs-1 d-block mb-2"></i>
+                            <p class="mb-0">No students found in selected group</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        studentsData.forEach(student => {
+            const studentName = student.Name || 'Unknown Student';
+            const studentId = student.Id;
+            
+            const row = document.createElement('tr');
+            row.style.borderColor = 'rgba(128, 128, 128, 0.397)';
+            
+            // Student name column (sticky)
+            const studentCell = document.createElement('td');
+            studentCell.style.cssText = 'position: sticky; left: 0; background: white; z-index: 5; border-right: 2px solid #dee2e6; min-width: 120px; padding: 8px;';
+            studentCell.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <span class="fw-medium text-dark" style="font-size: 13px;">${studentName}</span>
+                </div>
+            `;
+            row.appendChild(studentCell);
+            
+            // Date columns with attendance dots
+            dates.forEach((date, index) => {
+                const dateCell = document.createElement('td');
+                dateCell.style.cssText = 'text-align: center; padding: 8px 4px; position: relative; min-width: 80px; height: 40px;';
+                
+                // Create attendance dot containers for this date
+                const attendanceContainer = document.createElement('div');
+                attendanceContainer.className = 'attendance-date-container';
+                attendanceContainer.style.cssText = 'display: flex; justify-content: center; align-items: center; height: 100%; cursor: pointer;';
+                attendanceContainer.dataset.studentId = studentId;
+                attendanceContainer.dataset.dateIndex = index;
+                
+                // Add click event to cycle through attendance types
+                attendanceContainer.addEventListener('click', function() {
+                    cycleAttendanceType(this, studentId, index);
+                });
+                
+                // Start with no attendance (empty)
+                attendanceContainer.innerHTML = '<div class="attendance-dot-placeholder" style="width: 16px; height: 16px;"></div>';
+                
+                dateCell.appendChild(attendanceContainer);
+                row.appendChild(dateCell);
+            });
+            
+            tbody.appendChild(row);
+        });
+    }
+    
+    let attendanceData = {}; // Store attendance data: { studentId: { dateIndex: attendanceType } }
+    
+    function cycleAttendanceType(container, studentId, dateIndex) {
+        if (!attendanceData[studentId]) {
+            attendanceData[studentId] = {};
+        }
+        
+        const currentType = attendanceData[studentId][dateIndex] || 0;
+        const attendanceTypes = [
+            { type: 0, class: '', label: 'None' },
+            { type: 1, class: 'bg-primary', label: 'Homework Assignments' },
+            { type: 2, class: 'bg-purple', label: 'Classwork' },
+            { type: 3, class: 'bg-warning', label: 'Control' },
+            { type: 4, class: 'bg-danger', label: 'Thematic' },
+            { type: 5, class: 'bg-light-purple', label: 'Practical assignments' },
+            { type: 6, class: 'bg-light-red', label: 'Absence' },
+            { type: 7, class: 'bg-light-gray', label: 'Lateness' },
+            { type: 8, class: 'bg-orange', label: 'Comment' }
+        ];
+        
+        const nextType = (currentType + 1) % attendanceTypes.length;
+        attendanceData[studentId][dateIndex] = nextType;
+        
+        const nextAttendance = attendanceTypes[nextType];
+        
+        if (nextType === 0) {
+            container.innerHTML = '<div class="attendance-dot-placeholder" style="width: 16px; height: 16px;"></div>';
+        } else {
+            container.innerHTML = `<div class="attendance-dot ${nextAttendance.class}" title="${nextAttendance.label}"></div>`;
+        }
+    }
+
+
+
+    // Bulk actions are now handled by clicking on date columns
+
+    function handleImageError(imgElement, initials, studentName, studentId) {
+        console.error(`❌ Image failed to load: ${imgElement.src}`);
+        imgElement.style.display = 'none';
+        const initialsDiv = document.getElementById(`initials-${studentId}`);
+        if (initialsDiv) {
+            initialsDiv.classList.remove('d-none');
+            initialsDiv.classList.add('d-flex');
+        }
+    }
+
+    function startAttendanceSession() {
+        const groupId = groupSelect.value;
+        const subjectId = subjectSelect.value;
+        const teacherId = teacherSelect.value || null;
+
+        if (!groupId || !subjectId) {
+            showAlert('Please select both group and subject.', 'warning');
+            return;
+        }
+
+        const sessionData = {
+            GroupId: parseInt(groupId),
+            SubjectId: parseInt(subjectId),
+            TeacherId: teacherId ? parseInt(teacherId) : null
+        };
+
+        fetch('/Dashboard/StartAttendanceSession', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(sessionData)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                currentSessionId = result.sessionId;
+                showSessionInfo();
+                showAlert('Attendance session started successfully!', 'success');
+                startSessionBtn.style.display = 'none';
+                saveAttendanceBtn.disabled = false;
+            } else {
+                showAlert(result.message, 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('Error starting session:', error);
+            showAlert('Error starting attendance session.', 'danger');
+        });
+    }
+
+    function showSessionInfo() {
+        const groupName = groupSelect.options[groupSelect.selectedIndex].text;
+        const subjectName = subjectSelect.options[subjectSelect.selectedIndex].text;
+        const teacherName = teacherSelect.value ? 
+            teacherSelect.options[teacherSelect.selectedIndex].text : 'Not assigned';
+        
+        const now = new Date();
+        sessionDetails.innerHTML = `
+            <strong>Group:</strong> ${groupName} | 
+            <strong>Subject:</strong> ${subjectName} | 
+            <strong>Teacher:</strong> ${teacherName} | 
+            <strong>Started:</strong> ${now.toLocaleTimeString()}
+        `;
+        sessionInfo.style.display = 'block';
+    }
+
+    function saveAttendance() {
+        if (!currentSessionId) {
+            showAlert('No active session. Please start a session first.', 'warning');
+            return;
+        }
+
+        const attendanceRecords = [];
+        
+        // Collect attendance data for each student from the calendar grid
+        studentsData.forEach(student => {
+            const studentId = student.Id;
+            const studentAttendance = attendanceData[studentId];
+            
+            if (studentAttendance) {
+                // Find the current session's date column (today's column)
+                const today = new Date();
+                let todayAttendanceType = 0; // Default to no attendance
+                
+                // Look for today's attendance in the student's data
+                Object.keys(studentAttendance).forEach(dateIndex => {
+                    const attendanceType = studentAttendance[dateIndex];
+                    if (attendanceType > 0) {
+                        // Map attendance types to our system
+                        // For now, we'll consider any marked attendance as "Present"
+                        todayAttendanceType = attendanceType;
+                    }
+                });
+                
+                // Convert calendar attendance types to system status
+                let status = 2; // Default: Absent
+                let notes = '';
+                
+                switch(todayAttendanceType) {
+                    case 1: // Homework Assignments
+                        status = 1; // Present
+                        notes = 'Homework Assignments';
+                        break;
+                    case 2: // Classwork
+                        status = 1; // Present
+                        notes = 'Classwork';
+                        break;
+                    case 3: // Control
+                        status = 1; // Present
+                        notes = 'Control';
+                        break;
+                    case 4: // Thematic
+                        status = 1; // Present
+                        notes = 'Thematic';
+                        break;
+                    case 5: // Practical assignments
+                        status = 1; // Present
+                        notes = 'Practical assignments';
+                        break;
+                    case 6: // Absence
+                        status = 2; // Absent
+                        notes = 'Marked as absent';
+                        break;
+                    case 7: // Lateness
+                        status = 3; // Late
+                        notes = 'Late arrival';
+                        break;
+                    case 8: // Comment
+                        status = 1; // Present
+                        notes = 'Has comment';
+                        break;
+                    default:
+                        status = 2; // Absent
+                        notes = '';
+                }
+                
+                attendanceRecords.push({
+                    StudentId: studentId,
+                    Status: status,
+                    Notes: notes
+                });
+            } else {
+                // No attendance data for this student - mark as absent
+                attendanceRecords.push({
+                    StudentId: studentId,
+                    Status: 2, // Absent
+                    Notes: ''
+                });
+            }
+        });
+
+        const requestData = {
+            SessionId: currentSessionId,
+            StudentAttendances: attendanceRecords
+        };
+
+        fetch('/Dashboard/RecordAttendance', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(requestData)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                showAlert('Attendance saved successfully!', 'success');
+                saveAttendanceBtn.innerHTML = '<i class="fas fa-check me-2"></i>Saved';
+                saveAttendanceBtn.classList.remove('btn-primary');
+                saveAttendanceBtn.classList.add('btn-success');
+            } else {
+                showAlert(result.message, 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('Error saving attendance:', error);
+            showAlert('Error saving attendance. Please try again.', 'danger');
+        });
+    }
+
+    function loadAttendanceHistory() {
+        const groupId = groupSelect.value;
+        if (!groupId) {
+            showAlert('Please select a group first.', 'warning');
+            return;
+        }
+
+        const subjectId = subjectSelect.value || null;
+        const url = subjectId ? 
+            `/Dashboard/GetAttendanceHistory?groupId=${groupId}&subjectId=${subjectId}` : 
+            `/Dashboard/GetAttendanceHistory?groupId=${groupId}`;
+
+        fetch(url)
+            .then(response => response.json())
+            .then(sessions => {
+                renderHistoryTable(sessions);
+                historySection.style.display = 'block';
+                showAlert(`Loaded ${sessions.length} attendance sessions.`, 'info');
+            })
+            .catch(error => {
+                console.error('Error loading history:', error);
+                showAlert('Error loading attendance history.', 'danger');
+            });
+    }
+
+    function renderHistoryTable(sessions) {
+        const tbody = historyTableBody;
+        tbody.innerHTML = '';
+
+        if (sessions.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">No attendance sessions found.</td></tr>';
+            return;
+        }
+
+        sessions.forEach(session => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${session.Date}</td>
+                <td>${session.StartTime} - ${session.EndTime}</td>
+                <td>${session.Subject}</td>
+                <td>${session.Teacher}</td>
+                <td><span class="badge bg-success">${session.PresentCount}</span></td>
+                <td><span class="badge bg-danger">${session.AbsentCount}</span></td>
+                <td><span class="badge bg-warning">${session.LateCount}</span></td>
+                <td><strong>${session.TotalStudents}</strong></td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+</script>

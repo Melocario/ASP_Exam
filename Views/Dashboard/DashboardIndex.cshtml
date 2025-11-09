@@ -1,0 +1,2062 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+    // Students will be loaded dynamically via JavaScript - using actual student images
+    // No hardcoded data - all images loaded from /wwwroot/images/students/
+}
+
+<!-- Success/Error Messages -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row border-bottom bg-light">
+    <div class="col-12">
+        <div class="row">
+            <div class="col">
+                <ul class="nav nav-underline">
+                    <li class="nav-item">
+                        <a class="nav-link active text-primary" href="#">Attendance</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/Dashboard/GroupAttendance">Group Attendance</a>
+                    </li>
+                </ul>
+            </div>
+            @if(User.IsInRole("admin"))
+            {
+                @Html.AntiForgeryToken()
+                <div class="col-auto py-2">
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-warning btn-outline-warning text-dark" href="#" data-bs-toggle="modal" data-bs-target="#addTeacherModal">Add Teacher</a>
+                        <a class="btn btn-warning btn-outline-warning text-dark" href="#" data-bs-toggle="modal" data-bs-target="#addGroupModal">Add Group</a>
+                        <a class="btn btn-warning btn-outline-warning text-dark" href="#" data-bs-toggle="modal" data-bs-target="#addStudentModal">Add New Student</a>
+                        <a class="btn btn-warning btn-outline-warning text-dark" href="#" data-bs-toggle="modal" data-bs-target="#addSubjectModal">Add New Subject</a>
+                        @* <button class="btn btn-info btn-outline-info text-dark" onclick="updateExistingStudentsProfilePictures()">Update Profile Pictures</button> *@
+                        @* <button class="btn btn-success btn-outline-success text-dark" onclick="seedSampleData()">Seed Sample Data</button> *@
+                    </div>
+                </div>
+                <partial name="AddTeacher" />
+                <partial name="AddGroup" />
+                <partial name="AddStudent" />
+            }
+        </div>
+    </div>
+    <div class="col-12 d-flex align-items-center justify-content-between" style="background-color: rgba(128, 128, 128, 0.103);">
+        <h2 class="my-3" id="currentDate">@DateTime.Now.ToString("MMMM dd, yyyy")</h2>
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-light border" type="button" data-bs-toggle="modal" data-bs-target="#datePickerModal">Change Date</button>
+            <button class="btn btn-primary" type="button" onclick="setToday()">Today</button>
+        </div>
+    </div>
+    <div class="col-12" id="sessions" style="background-color: rgba(128, 128, 128, 0.103); padding-bottom: 2rem;">
+        <ul class="nav nav-pills" id="myTab" role="tablist">
+            <!-- Session tabs will be generated dynamically by JavaScript -->
+        </ul>
+        <div class="tab-content mt-4 rounded-top" id="myTabContent" style="background: #fff;">
+            <!-- Session content will be generated dynamically by JavaScript -->
+        </div>
+            <div class="p-2 bg-light">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr style="border-color: rgba(128, 128, 128, 0.397);">
+                            <th style="background: rgba(201, 199, 199, 0.445); color: gray; width: 40px;">№</th>
+                            <th style="background: rgba(201, 199, 199, 0.445); color: gray; min-width: 200px;"></i>Students</th>
+                            <th style="background: rgba(201, 199, 199, 0.445); color: gray; width: 100px">
+                                Present <input type="radio" name="select_all" onclick="markAllPresent()" />
+                            </th>
+                            <th style="background: rgba(201, 199, 199, 0.445); color: gray; width: 100px">
+                                Online <input type="checkbox" name="select_all_online" onclick="toggleAllOnline()" />
+                            </th>
+                            <th style="background: rgba(201, 199, 199, 0.445); color: gray">Class</th>
+                            <th style="background: rgba(201, 199, 199, 0.445); color: gray">Control</th>
+                            <th style="background: rgba(201, 199, 199, 0.445); color: gray">Thematic</th>
+                            <th style="background: rgba(201, 199, 199, 0.445); color: gray;">Comment on the student</th>
+                            <th style="background: rgba(201, 199, 199, 0.445); color: gray; width: 20px"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Students will be loaded dynamically via JavaScript using actual images from /wwwroot/images/students/ -->
+                        <tr>
+                            <td colspan="9" class="text-center py-4">
+                                <div class="text-muted">
+                                    <i class="bi bi-people fs-1 d-block mb-2"></i>
+                                    <p class="mb-0">Please select a group to view students</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Comment Modal -->
+<div class="modal fade" id="commentModal" tabindex="-1" aria-labelledby="commentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="commentModalLabel">
+                    <i class="bi bi-chat-text me-2"></i>Add Comment for <span id="studentName"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="commentForm">
+                    <input type="hidden" id="studentId" name="studentId" />
+                    
+                    <div class="mb-3">
+                        <label for="commentType" class="form-label">Comment Type</label>
+                        <select class="form-select" id="commentType" name="commentType">
+                            <option value="general">General Comment</option>
+                            <option value="behavior">Behavior</option>
+                            <option value="performance">Performance</option>
+                            <option value="participation">Participation</option>
+                            <option value="homework">Homework</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="commentText" class="form-label">Comment</label>
+                        <textarea class="form-control" id="commentText" name="commentText" rows="4" 
+                                  placeholder="Enter your comment about the student..."></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="commentDate" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="commentDate" name="commentDate" />
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="privateComment" name="privateComment">
+                            <label class="form-check-label" for="privateComment">
+                                Private comment (only visible to teachers)
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveComment()">
+                    <i class="bi bi-save me-2"></i>Save Comment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Date Picker Modal -->
+<div class="modal fade" id="datePickerModal" tabindex="-1" aria-labelledby="datePickerModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="datePickerModalLabel">
+                    <i class="bi bi-calendar3 me-2"></i>Select Attendance Date
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="modalDatePicker" class="form-label">Choose Date:</label>
+                    <input type="date" class="form-control" id="modalDatePicker" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="text-muted">
+                    <small>Select the date for which you want to manage attendance records.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="applySelectedDate()">Apply Date</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Image Preview Modal -->
+<div class="modal fade" id="imagePreviewModal" tabindex="-1" aria-labelledby="imagePreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="imagePreviewModalLabel">
+                    <i class="bi bi-person-circle me-2"></i>Student Photo
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="imagePreviewContainer" style="min-height: 250px;">
+                    <img id="previewImage" src="" alt="Student Photo" class="img-fluid rounded" style="max-height: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); display: none;">
+                </div>
+                <div class="mt-3">
+                    <h6 id="studentNameDisplay" class="fw-bold"></h6>
+                    <p id="studentIdDisplay" class="text-muted mb-0"></p>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add New Subject Modal -->
+<div class="modal fade" id="addSubjectModal" tabindex="-1" aria-labelledby="addSubjectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addSubjectModalLabel">
+                    <i class="bi bi-book me-2"></i>Add New Subject
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addSubjectForm">
+                    <div class="mb-3">
+                        <label for="subjectName" class="form-label">Subject Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="subjectName" name="subjectName" placeholder="Enter subject name" required>
+                        <div id="subjectNameError" class="invalid-feedback"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="subjectCode" class="form-label">Subject Code</label>
+                        <input type="text" class="form-control" id="subjectCode" name="subjectCode" placeholder="e.g. CS101, WEB301" maxlength="20">
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Optional code identifier for the subject (max 20 characters).
+                        </div>
+                        <div id="subjectCodeError" class="invalid-feedback"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="subjectDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="subjectDescription" name="subjectDescription" rows="3" placeholder="Enter subject description" maxlength="500"></textarea>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Optional description of the subject content and objectives (max 500 characters).
+                        </div>
+                        <div id="subjectDescriptionError" class="invalid-feedback"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="assignedTeacher" class="form-label">Assign Teacher</label>
+                        <select class="form-select" id="assignedTeacher" name="assignedTeacher">
+                            <option value="">Select a teacher (optional)</option>
+                            <!-- Teachers will be loaded dynamically -->
+                        </select>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Teachers must be added first before they can be assigned to subjects.
+                        </div>
+                    </div>
+                    <div id="subjectFormAlert" class="alert alert-danger d-none" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <span id="subjectFormAlertMessage"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary" id="saveSubjectBtn" onclick="saveNewSubject()">
+                    <i class="bi bi-check-circle me-2"></i>Add Subject
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add New Group Modal -->
+<div class="modal fade" id="addGroupModal" tabindex="-1" aria-labelledby="addGroupModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addGroupModalLabel">
+                    <i class="bi bi-people me-2"></i>Add New Group
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addGroupForm">
+                    <div class="mb-3">
+                        <label for="groupName" class="form-label">Group Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="groupName" name="groupName" placeholder="e.g. FT SD M 19" maxlength="100" required>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Unique group identifier (maximum 100 characters).
+                        </div>
+                        <div id="groupNameError" class="invalid-feedback"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="groupFullName" class="form-label">Description</label>
+                        <textarea class="form-control" id="groupFullName" name="groupFullName" rows="2" placeholder="e.g. Full Time Software Development Morning 2019" maxlength="500"></textarea>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Optional description of the group (maximum 500 characters).
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="groupAssignedTeacher" class="form-label">Assign Teacher</label>
+                        <select class="form-select" id="groupAssignedTeacher" name="groupAssignedTeacher">
+                            <option value="">Select a teacher (optional)</option>
+                            <!-- Teachers will be loaded dynamically -->
+                        </select>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Teachers must be added first before they can be assigned to groups.
+                        </div>
+                    </div>
+                    <div id="groupFormAlert" class="alert alert-danger d-none" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <span id="groupFormAlertMessage"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary" id="saveGroupBtn" onclick="saveNewGroup()">
+                    <i class="bi bi-check-circle me-2"></i>Add Group
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add New Student Modal -->
+<div class="modal fade" id="addStudentModal" tabindex="-1" aria-labelledby="addStudentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addStudentModalLabel">
+                    <i class="bi bi-person-plus me-2"></i>Add New Student
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addStudentForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="studentFirstName" class="form-label">First Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="studentFirstName" name="studentFirstName" placeholder="Enter first name" maxlength="100" required>
+                                <div class="form-text">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Maximum 100 characters.
+                                </div>
+                                <div id="studentFirstNameError" class="invalid-feedback"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="studentLastName" class="form-label">Last Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="studentLastName" name="studentLastName" placeholder="Enter last name" maxlength="100" required>
+                                <div class="form-text">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Maximum 100 characters.
+                                </div>
+                                <div id="studentLastNameError" class="invalid-feedback"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="studentEmail" class="form-label">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="studentEmail" name="studentEmail" placeholder="Enter email address" required>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Must be a valid email address. Will be used for login.
+                        </div>
+                        <div id="studentEmailError" class="invalid-feedback"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="studentPassword" class="form-label">Password <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="studentPassword" name="studentPassword" placeholder="Enter password (minimum 6 characters)" minlength="6" required>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Minimum 6 characters. Student will use this password to login.
+                        </div>
+                        <div id="studentPasswordError" class="invalid-feedback"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="studentNumber" class="form-label">Student ID <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="studentNumber" name="studentNumber" placeholder="Enter unique student ID" maxlength="20" required>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Unique identifier for the student (maximum 20 characters).
+                        </div>
+                        <div id="studentNumberError" class="invalid-feedback"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="studentAssignedGroup" class="form-label">Assign to Group</label>
+                        <select class="form-select" id="studentAssignedGroup" name="studentAssignedGroup">
+                            <option value="">Select a group (optional)</option>
+                            <!-- Groups will be loaded dynamically -->
+                        </select>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Optional: Students can be assigned to a group later if needed.
+                        </div>
+                        <div id="studentAssignedGroupError" class="invalid-feedback"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="studentAvatarFile" class="form-label">Avatar Image</label>
+                        <input type="file" class="form-control" id="studentAvatarFile" name="studentAvatarFile" accept=".jpg,.jpeg,.png,.gif">
+                        <div class="form-text">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Upload an image file (JPG, PNG, GIF, max 2MB). Optional.
+                        </div>
+                    </div>
+                    <div id="studentFormAlert" class="alert alert-danger d-none" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <span id="studentFormAlertMessage"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary" id="saveStudentBtn" onclick="saveNewStudent()">
+                    <i class="bi bi-check-circle me-2"></i>Add Student
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/dashboard.js"></script>
+<script>
+    console.log('Script loaded inline');
+    
+    // Entity relationship management - Current system data
+    window.systemData = {
+        teachers: [
+            @if (ViewBag.Teachers != null)
+            {
+                @foreach (var teacher in (List<Teacher>)ViewBag.Teachers)
+                {
+                    <text>{ 
+                        id: @teacher.Id, 
+                        name: '@Html.Raw(teacher.User.FirstName + " " + teacher.User.LastName)',
+                        assignedGroups: []
+                    },</text>
+                }
+            }
+        ],
+        groups: [
+            @{
+                var groups = (List<Group>)ViewBag.Groups;
+                bool hasGroups = groups != null && groups.Any();
+            }
+            @if (hasGroups && groups != null)
+            {
+                @for (int i = 0; i < groups.Count; i++)
+                {
+                    var group = groups[i];
+                    <text>{ 
+                        id: @group.Id, 
+                        name: '@Html.Raw(group.Name)',
+                        fullName: '@Html.Raw(group.Description ?? group.Name)',
+                        assignedTeacher: '@Html.Raw(group.Teacher?.User?.FirstName + " " + group.Teacher?.User?.LastName ?? "Unassigned")',
+                        teacherId: @(group.TeacherId ?? 0),
+                        studentCount: @(group.Students?.Count ?? 0)
+                    }@(i < groups.Count - 1 ? "," : "")</text>
+                }
+            }
+            else
+            {
+                <text>// Fallback data if no groups loaded from database
+                { id: 1, name: 'FT SD M 16', fullName: 'Full Time Software Development Morning 2016', assignedTeacher: 'Current Teacher', teacherId: 1, studentCount: 12 },
+                { id: 2, name: 'FT SD M 17', fullName: 'Full Time Software Development Morning 2017', assignedTeacher: 'Current Teacher', teacherId: 1, studentCount: 0 },
+                { id: 3, name: 'FT SD M 18', fullName: 'Full Time Software Development Morning 2018', assignedTeacher: 'Current Teacher', teacherId: 1, studentCount: 0 },
+                { id: 4, name: 'PT SD E 16', fullName: 'Part Time Software Development Evening 2016', assignedTeacher: 'Current Teacher', teacherId: 1, studentCount: 0 },
+                { id: 5, name: 'FT SD A 13', fullName: 'Full Time Software Development Afternoon 2013', assignedTeacher: 'Current Teacher', teacherId: 1, studentCount: 1 }</text>
+            }
+        ],
+        subjects: [
+            'Web Development', 'Database Design', 'Programming Logic', 'Web Application',
+            'Project Work', 'Advanced Topics', 'Frontend Technologies', 
+            'Testing & Debugging', 'Code Review', 'Study Group'
+        ]
+    };
+
+    // Generate session tabs dynamically
+    function generateSessionTabs() {
+        const timeSlots = [
+            '8:30 - 9:50', '10:00 - 11:20', '11:30 - 12:50', '13:00 - 14:20', '14:30 - 15:50',
+            '16:00 - 17:20', '17:30 - 18:50', '19:00 - 20:20', '20:30 - 21:50', '22:00 - 23:20'
+        ];
+        
+        let tabsHtml = '';
+        for (let i = 0; i < 10; i++) {
+            const isActive = i === 0;
+            const activeClasses = isActive ? 
+                'nav-link active text-light bg-primary border border-1 border-primary' : 
+                'nav-link bg-light border border-1 border-primary text-primary';
+            
+            tabsHtml += `
+            <li class="nav-item me-1" role="presentation">
+                <button class="${activeClasses}" id="session${i}-tab" data-bs-toggle="tab" data-bs-target="#session${i}-tab-pane" type="button" role="tab" aria-controls="session${i}" aria-selected="${isActive}">${timeSlots[i]}</button>
+            </li>`;
+        }
+        
+        document.getElementById('myTab').innerHTML = tabsHtml;
+        console.log('Session tabs generated dynamically');
+        
+        // Add click event listeners to maintain primary styling
+        setupTabClickHandlers();
+    }
+
+    // Setup click handlers for session tabs to maintain primary color when active
+    function setupTabClickHandlers() {
+        const tabButtons = document.querySelectorAll('#myTab button[data-bs-toggle="tab"]');
+        
+        tabButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Remove active styling from all tabs
+                tabButtons.forEach(tab => {
+                    tab.className = 'nav-link bg-light border border-1 border-primary text-primary';
+                    tab.setAttribute('aria-selected', 'false');
+                });
+                
+                // Apply active styling to clicked tab
+                this.className = 'nav-link active text-light bg-primary border border-1 border-primary';
+                this.setAttribute('aria-selected', 'true');
+            });
+        });
+        
+        console.log('Tab click handlers setup for primary color maintenance');
+    }
+
+    // Global subjects array that can be updated - using systemData reference
+    window.availableSubjects = window.systemData.subjects;
+
+    // Generate session content dynamically
+    function generateSessionContent() {
+        console.log('=== generateSessionContent called ===');
+        console.log('systemData:', window.systemData);
+        console.log('systemData.groups:', window.systemData.groups);
+        console.log('systemData.groups length:', window.systemData.groups ? window.systemData.groups.length : 'undefined');
+        
+        const sessionData = [
+            { subject: 'Web Development', topic: 'ASP.NET Core MVC Basics' },
+            { subject: 'Database Design', topic: 'Entity Framework Core' },
+            { subject: 'Programming Logic', topic: 'C# Advanced Concepts' },
+            { subject: 'Web Application', topic: 'Identity and Authentication' },
+            { subject: 'Project Work', topic: 'Student Attendance System' },
+            { subject: 'Advanced Topics', topic: 'API Development' },
+            { subject: 'Frontend Technologies', topic: 'JavaScript & Bootstrap' },
+            { subject: 'Testing & Debugging', topic: 'Unit Testing & TDD' },
+            { subject: 'Code Review', topic: 'Best Practices & Refactoring' },
+            { subject: 'Study Group', topic: 'Final Project Workshop' }
+        ];
+
+        const subjects = window.availableSubjects;
+
+        let contentHtml = '';
+        for (let i = 0; i < 10; i++) {
+            const isActive = i === 0;
+            const data = sessionData[i];
+            
+            contentHtml += `
+            <div class="tab-pane fade ${isActive ? 'show active' : ''}" id="session${i}-tab-pane" role="tabpanel" aria-labelledby="session${i}-tab">
+                <div class="p-2 d-flex">
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="mb-0">Subject:</label>
+                        <select class="form-select subject-selector" style="width: auto; min-width: 200px;" onchange="changeSubjectInSession(this.value, ${i})">`;
+            
+            subjects.forEach(subject => {
+                const selected = subject === data.subject ? ' selected' : '';
+                contentHtml += `
+                            <option value="${subject}"${selected}>${subject}</option>`;
+            });
+            
+            contentHtml += `
+                        </select>
+                    </div>
+                    <div style="font-weight: 500; font-size: 14px; align-items: end; width: 300px; margin-left: auto;">
+                        <label><input type="radio" name="Main Teacher${i === 0 ? '' : i}"> Main Teacher</label>
+                        <label class="ms-2"><input type="radio" name="Main Teacher${i === 0 ? '' : i}"> Assistant Teacher</label>
+                    </div>
+                </div>
+                <div class="p-2">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <label class="mb-0${i === 0 ? '' : ' '}">Group:</label>
+                        <select class="form-select group-selector" style="width: auto; min-width: 180px;" onchange="changeGroupInSession(this.value)">`;
+            
+            console.log(`Generating group options for session ${i}:`, window.systemData.groups);
+            window.systemData.groups.forEach((group, index) => {
+                const selected = index === 0 ? ' selected' : '';
+                console.log(`Group ${index}: id=${group.id || group.name}, name=${group.name}`);
+                contentHtml += `
+                            <option value="${group.id || group.name}"${selected}>${group.name}</option>`;
+            });
+            
+            contentHtml += `
+                        </select>
+                    </div>
+                    Topic: <span id="topic${i}" class="editable-topic">${data.topic}</span> 
+                    <i class="bi bi-pencil-square edit-icon ms-2" onclick="editTopic('topic${i}')" style="cursor: pointer;" title="Edit topic"></i>
+                </div>
+            </div>`;
+        }
+        
+        const targetElement = document.getElementById('myTabContent');
+        console.log('Target element myTabContent:', targetElement);
+        console.log('Content HTML length:', contentHtml.length);
+        console.log('Content HTML preview:', contentHtml.substring(0, 500));
+        
+        if (targetElement) {
+            targetElement.innerHTML = contentHtml;
+            console.log('Content set successfully to myTabContent');
+            
+            // Verify group selectors are created
+            const groupSelectors = document.querySelectorAll('.group-selector');
+            console.log('Group selectors found after content generation:', groupSelectors.length);
+            groupSelectors.forEach((selector, index) => {
+                console.log(`Group selector ${index} options:`, selector.innerHTML);
+            });
+        } else {
+            console.error('myTabContent element not found!');
+        }
+        
+        console.log('Session content generated dynamically');
+    }
+    
+    // Define functions inline as backup
+    function applySelectedDate() {
+        console.log('=== applySelectedDate called ===');
+        const modalDatePicker = document.getElementById('modalDatePicker');
+        console.log('Modal date picker element:', modalDatePicker);
+        console.log('Modal date picker value:', modalDatePicker ? modalDatePicker.value : 'No value');
+        
+        if (modalDatePicker && modalDatePicker.value) {
+            console.log('Applying date:', modalDatePicker.value);
+            updateSelectedDate(modalDatePicker.value);
+            
+            // Close the modal
+            const modalElement = document.getElementById('datePickerModal');
+            console.log('Modal element:', modalElement);
+            if (modalElement) {
+                const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+                console.log('Hiding modal...');
+                modal.hide();
+            }
+        } else {
+            console.log('No date selected or modal picker not found');
+            alert('Please select a date first.');
+        }
+    }
+    
+    function setToday() {
+        console.log('=== setToday called ===');
+        const today = new Date();
+        const todayString = today.getFullYear() + '-' + 
+                           String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+                           String(today.getDate()).padStart(2, '0');
+        
+        console.log('Today string:', todayString);
+        
+        // Update the modal date picker
+        const modalDatePicker = document.getElementById('modalDatePicker');
+        if (modalDatePicker) {
+            modalDatePicker.value = todayString;
+            console.log('Updated modal date picker to:', todayString);
+        } else {
+            console.log('Modal date picker not found');
+        }
+        
+        // Update the display
+        console.log('Calling updateSelectedDate...');
+        updateSelectedDate(todayString);
+    }
+    
+    function updateSelectedDate(dateString) {
+        console.log('=== updateSelectedDate called ===');
+        console.log('Date string received:', dateString);
+        
+        if (!dateString) {
+            console.log('No date string provided, returning');
+            return;
+        }
+        
+        try {
+            // Convert date string (yyyy-mm-dd) to display format
+            const date = new Date(dateString + 'T00:00:00');
+            console.log('Created date object:', date);
+            
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            const displayDate = date.toLocaleDateString('en-US', options);
+            console.log('Formatted display date:', displayDate);
+            
+            // Update the display
+            const currentDateElement = document.getElementById('currentDate');
+            if (currentDateElement) {
+                console.log('Found currentDate element, updating...');
+                currentDateElement.textContent = displayDate;
+                console.log('Updated currentDate element to:', displayDate);
+            } else {
+                console.log('ERROR: currentDate element not found!');
+            }
+            
+            console.log('Attendance date changed to:', displayDate);
+        } catch (error) {
+            console.error('Error updating date:', error);
+        }
+    }
+    
+    function changeGroupInSession(selectedGroupId) {
+        console.log('=== changeGroupInSession called ===');
+        console.log('Selected group ID:', selectedGroupId);
+        console.log('Available systemData.groups:', systemData.groups);
+        
+        // Find the group object by ID
+        const selectedGroup = systemData.groups.find(g => (g.id || g.name).toString() === selectedGroupId.toString());
+        if (!selectedGroup) {
+            console.error('Group not found for ID:', selectedGroupId);
+            console.error('Available group IDs:', systemData.groups.map(g => g.id || g.name));
+            return;
+        }
+        
+        console.log('Found group object:', selectedGroup);
+        
+        // Update all group selectors to show the same selection
+        const allGroupSelectors = document.querySelectorAll('.group-selector');
+        console.log('Found group selectors:', allGroupSelectors.length);
+        
+        allGroupSelectors.forEach((selector, index) => {
+            console.log(`Updating selector ${index} to: ${selectedGroupId}`);
+            selector.value = selectedGroupId;
+        });
+        
+        // Load students for the selected group using group name
+        const groupName = selectedGroup.name;
+        console.log('Loading students for group name:', groupName);
+        loadStudentsForGroup(groupName);
+    }
+    
+    function changeSubjectInSession(selectedSubject, sessionIndex) {
+        console.log('=== changeSubjectInSession called ===');
+        console.log('Selected subject:', selectedSubject);
+        console.log('Session index:', sessionIndex);
+
+        const topicElement = document.getElementById(`topic${sessionIndex}`);
+        if (topicElement) {
+            // You could have predefined topics for each subject
+            const subjectTopics = {
+                'Web Development': 'HTML, CSS, JavaScript Fundamentals',
+                'Database Design': 'SQL Queries and Database Structure',
+                'Programming Logic': 'Algorithms and Problem Solving',
+                'Web Application': 'Full Stack Development',
+                'Project Work': 'Practical Implementation',
+                'Advanced Topics': 'Industry Best Practices',
+                'Frontend Technologies': 'React, Vue, Angular',
+                'Testing & Debugging': 'Unit Testing and Bug Fixing',
+                'Code Review': 'Code Quality and Standards',
+                'Study Group': 'Collaborative Learning'
+            };
+            
+            const newTopic = subjectTopics[selectedSubject] || 'General Topic';
+            console.log(`Updating topic for session ${sessionIndex} to: ${newTopic}`);
+            topicElement.textContent = newTopic;
+        }
+        
+        console.log('Subject changed successfully');
+    }
+    
+    function loadStudentsForGroup(groupName) {
+        console.log('=== loadStudentsForGroup called ===');
+        console.log('Group name:', groupName);
+        
+        if (!groupName || groupName === 'Select Group') {
+            updateStudentTable([]);
+            return;
+        }
+        
+        // Hardcoded data for FT SD M 16 group only - using actual student images
+        if (groupName === 'FT SD M 16') {
+            console.log('Loading hardcoded data for FT SD M 16 with actual student images');
+            const hardcodedStudents = [
+                { Id: 1, Name: "Chhiv Serhout", Avatar: "/images/students/Chhiv Serhout.webp" },
+                { Id: 2, Name: "Chhon Sophea", Avatar: "/images/students/Chhon Sophea.webp" },
+                { Id: 3, Name: "Long Tithvisal", Avatar: "/images/students/Long Tithvisal.webp" },
+                { Id: 4, Name: "Maky Ratharo", Avatar: "/images/students/Maky Ratharo.webp" },
+                { Id: 5, Name: "Oum Sokchanmony", Avatar: "/images/students/Oum Sokchanmony.webp" },
+                { Id: 6, Name: "Pan Seavmey", Avatar: "/images/students/Pan Seavmey.webp" },
+                { Id: 7, Name: "Phon Seyhaksetha", Avatar: "/images/students/Phon Seyhaksetha.webp" },
+                { Id: 8, Name: "Ren Ly Longheng", Avatar: "/images/students/Ren Ly Longheng.webp" },
+                { Id: 9, Name: "Sann Sothearith", Avatar: "/images/students/Sann Sothearith.webp" },
+                { Id: 10, Name: "Than Reaksmey", Avatar: "/images/students/Than Reaksmey.webp" },
+                { Id: 11, Name: "Thay Vichet", Avatar: "/images/students/Thay Vichet.webp" },
+                { Id: 12, Name: "Top Leangmenglong", Avatar: "/images/students/Top Leangmenglong.webp" }
+            ];
+            updateStudentTable(hardcodedStudents);
+            return;
+        }
+        
+        // For all other groups, use database API
+        // Test API URL
+        const apiUrl = `/Dashboard/GetStudentsByGroup?groupName=${encodeURIComponent(groupName)}`;
+        console.log('API URL:', apiUrl);
+        
+        // Test direct API access first
+        console.log('Testing direct API access...');
+        
+        // Simple test to see raw response
+        fetch(apiUrl)
+            .then(response => {
+                console.log('Raw response:', response);
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+                return response.text(); // Get as text first to see raw content
+            })
+            .then(text => {
+                console.log('Raw response text:', text);
+                try {
+                    const parsed = JSON.parse(text);
+                    console.log('Parsed JSON:', parsed);
+                } catch (e) {
+                    console.error('JSON parse error:', e);
+                    console.error('Text that failed to parse:', text);
+                }
+            })
+            .catch(error => {
+                console.error('Simple fetch test failed:', error);
+            });
+        
+        // Show loading state
+        const tbody = document.querySelector('.table tbody');
+        if (tbody) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="9" class="text-center py-4">
+                        <div class="text-muted">
+                            <i class="bi bi-hourglass-split fs-1 d-block mb-2"></i>
+                            <p class="mb-0">Loading students...</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+        
+        // Make API call to get students from database
+        fetch(apiUrl)
+            .then(response => {
+                console.log('API response status:', response.status);
+                console.log('API response ok:', response.ok);
+                console.log('API response url:', response.url);
+                console.log('API response type:', response.type);
+                
+                // Check if we got redirected to login
+                if (response.url.includes('/Account/Login') || response.url.includes('/Identity/Account/Login')) {
+                    throw new Error('Redirected to login - authentication required');
+                }
+                
+                if (!response.ok) {
+                    // Try to get error details
+                    return response.text().then(text => {
+                        throw new Error(`HTTP ${response.status}: ${text.substring(0, 200)}`);
+                    });
+                }
+                return response.json();
+            })
+            .then(students => {
+                console.log('Students loaded from database:', students.length, students);
+                if (Array.isArray(students)) {
+                    updateStudentTable(students);
+                } else {
+                    console.error('Invalid response format:', students);
+                    throw new Error('Invalid response format');
+                }
+            })
+            .catch(error => {
+                console.error('Error loading students from database:', error);
+                console.error('Error details:', {
+                    message: error.message,
+                    stack: error.stack,
+                    groupName: groupName,
+                    apiUrl: apiUrl,
+                    errorType: error.constructor.name
+                });
+                
+                // Try to give more specific error info
+                let errorDetails = error.message;
+                if (error.message.includes('NetworkError') || error.message.includes('fetch')) {
+                    errorDetails = 'Network error - check if server is running';
+                } else if (error.message.includes('404')) {
+                    errorDetails = 'API endpoint not found';
+                } else if (error.message.includes('500')) {
+                    errorDetails = 'Server error - check server logs';
+                }
+                
+                // Show error message
+                if (tbody) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="9" class="text-center py-4">
+                                <div class="text-danger">
+                                    <i class="bi bi-exclamation-triangle fs-1 d-block mb-2"></i>
+                                    <p class="mb-0">Error loading students: ${errorDetails}</p>
+                                    <small class="text-muted">Group: ${groupName}<br>Check browser console for details</small>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+    }
+    
+    // Handle image loading errors by showing initials instead
+    function handleImageError(imgElement, initials, studentName, studentId) {
+        console.log(`Image failed to load for ${studentName}, showing initials: ${initials}`);
+        imgElement.style.display = 'none';
+        const initialsDiv = document.getElementById(`initials-${studentId}`);
+        if (initialsDiv) {
+            initialsDiv.style.display = 'flex';
+            initialsDiv.textContent = initials;
+        }
+    }
+    
+    function updateStudentTable(students) {
+        console.log('=== updateStudentTable called ===');
+        const tbody = document.querySelector('.table tbody');
+        if (!tbody) {
+            console.log('ERROR: Table tbody not found!');
+            console.log('Available tables:', document.querySelectorAll('table').length);
+            return;
+        }
+        
+        console.log('Found tbody, updating table with', students.length, 'students');
+        
+        // Clear existing rows
+        tbody.innerHTML = '';
+        
+        // If no students, show a helpful message
+        if (students.length === 0) {
+            console.log('No students in selected group - showing message');
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="9" class="text-center py-4">
+                        <div class="text-muted">
+                            <i class="bi bi-people fs-1 d-block mb-2"></i>
+                            <p class="mb-0">Please select a group to view students</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        // Add rows for each student
+        students.forEach((student) => {
+            console.log('Processing student:', student);
+            
+            // Safety check for student name
+            const studentName = student.Name || student.name || 'Unknown Student';
+            const nameParts = studentName.split(' ');
+            let initials = '';
+            if (nameParts.length >= 2) {
+                initials = nameParts[0][0] + nameParts[1][0];
+            } else if (nameParts.length === 1) {
+                initials = nameParts[0][0];
+            } else {
+                initials = 'U';
+            }
+            
+            // Build avatar path and ensure student ID is valid
+            let avatarPath = student.Avatar;
+            const studentId = student.Id || student.id || 1;
+            
+            // If no Avatar provided, construct path from student name
+            if (!avatarPath) {
+                // Try to match the student name with available image files
+                avatarPath = `/images/students/${studentName.replace(/\s+/g, ' ')}.webp`;
+                console.log(`⚠️ No Avatar provided, constructed path: ${avatarPath}`);
+            }
+            
+            console.log(`🔍 Student: ${studentName}, ID: ${studentId}, Avatar: ${avatarPath}`);
+            
+            const row = document.createElement('tr');
+            row.style.borderColor = 'rgba(128, 128, 128, 0.397)';
+            row.innerHTML = `
+                <td class="text-center">${studentId}</td>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-container me-3" style="position: relative; width: 40px; height: 40px;">
+                            <img id="avatar-${studentId}" src="${avatarPath}" alt="${studentName}" 
+                                 class="rounded-circle student-avatar-clickable" 
+                                 style="width: 40px; height: 40px; min-width: 40px; object-fit: cover; border: 2px solid #dee2e6; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; display: block;"
+                                 onclick="openImagePreview('${avatarPath}', '${studentName}', '${studentId}')"
+                                 onmouseover="this.style.transform='scale(1.1)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.3)'"
+                                 onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='none'"
+                                 onload="console.log('✅ Image loaded successfully: ${avatarPath}')"
+                                 onerror="console.error('❌ Image failed to load: ${avatarPath}'); handleImageError(this, '${initials.toUpperCase()}', '${studentName}', '${studentId}');">
+                            <div id="initials-${studentId}" class="rounded-circle d-none align-items-center justify-content-center fw-bold text-white student-initials-clickable" 
+                                 style="width: 40px; height: 40px; min-width: 40px; background-color: #007bff; font-size: 14px; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; position: absolute; top: 0; left: 0;"
+                                 onclick="openImagePreview('${avatarPath}', '${studentName}', '${studentId}')"
+                                 onmouseover="this.style.transform='scale(1.1)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.3)'"
+                                 onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='none'">
+                                ${initials.toUpperCase()}
+                            </div>
+                        </div>
+                        <span class="fw-bold text-primary text-decoration-underline">${studentName}</span>
+                    </div>
+                </td>
+                <td class="text-center attendance-controls">
+                    <div class="d-flex justify-content-center gap-2">
+                        <label title="Present" class="text-success">
+                            <input type="radio" name="attendance_${studentId}" value="present" class="radio-present" />
+                        </label>
+                        <label title="Late" class="text-warning">
+                            <input type="radio" name="attendance_${studentId}" value="late" class="radio-late" />
+                        </label>
+                        <label title="Absent" class="text-danger">
+                            <input type="radio" name="attendance_${studentId}" value="absent" class="radio-absent" />     
+                        </label>
+                    </div>
+                </td>
+                <td style="text-align: center;"><input type="checkbox" name="online_${studentId}" style="border: none;" /></td>
+                <td><input type="text" class="form-control form-control-sm" name="class_${studentId}" style="border: none;" /></td>
+                <td><input type="text" class="form-control form-control-sm" name="control_${studentId}" style="border: none;" /></td>
+                <td><input type="text" class="form-control form-control-sm" name="thematic_${studentId}" style="border: none;" /></td>
+                <td><input type="text" class="form-control form-control-sm" name="comment_${studentId}" style="border: none;" /></td>
+                <td>
+                    <button class="btn btn-sm" 
+                            data-bs-toggle="modal" 
+                            data-bs-target="#commentModal" 
+                            onclick="openCommentModal(${studentId}, '${studentName}')"
+                            title="Add detailed comment">
+                        <i class="bi bi-chat-text"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+        
+        console.log('Table updated successfully');
+    }
+    
+    function openImagePreview(imageSrc, studentName, studentId) {
+        console.log('=== openImagePreview called ===');
+        console.log('Image src:', imageSrc);
+        console.log('Student name:', studentName);
+        console.log('Student ID:', studentId);
+        
+        try {
+            // Update modal content
+            const previewImage = document.getElementById('previewImage');
+            const studentNameDisplay = document.getElementById('studentNameDisplay');
+            const studentIdDisplay = document.getElementById('studentIdDisplay');
+            const imageContainer = document.getElementById('imagePreviewContainer');
+            
+            console.log('Modal elements found:', {
+                previewImage: !!previewImage,
+                studentNameDisplay: !!studentNameDisplay,
+                studentIdDisplay: !!studentIdDisplay,
+                imageContainer: !!imageContainer
+            });
+            
+            if (previewImage && studentNameDisplay && studentIdDisplay && imageContainer) {
+                // Set student info
+                studentNameDisplay.textContent = studentName;
+                studentIdDisplay.textContent = `Student ID: ${studentId}`;
+                
+                // Reset container
+                imageContainer.innerHTML = '<img id="previewImage" src="" alt="Student Photo" class="img-fluid rounded" style="max-height: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">';
+                const newPreviewImage = document.getElementById('previewImage');
+                
+                // Set image source
+                if (imageSrc && imageSrc !== '/images/placeholder-avatar.png') {
+                    console.log('Loading actual image:', imageSrc);
+                    newPreviewImage.src = imageSrc;
+                    newPreviewImage.alt = `${studentName} - Photo`;
+                    
+                    newPreviewImage.onerror = function() {
+                        console.log('Image failed to load, showing placeholder');
+                        showPlaceholder();
+                    };
+                    
+                    newPreviewImage.onload = function() {
+                        console.log('Image loaded successfully');
+                    };
+                } else {
+                    console.log('No image source, showing placeholder');
+                    showPlaceholder();
+                }
+                
+                function showPlaceholder() {
+                    const nameParts = studentName.split(' ');
+                    let initials = '';
+                    if (nameParts.length >= 2) {
+                        initials = nameParts[0][0] + nameParts[1][0];
+                    } else if (nameParts.length === 1) {
+                        initials = nameParts[0][0];
+                    }
+                    
+                    imageContainer.innerHTML = `
+                        <div class="d-flex align-items-center justify-content-center rounded" 
+                             style="width: 200px; height: 200px; background: linear-gradient(135deg, #6c757d, #495057); margin: 0 auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                            <span class="text-white fw-bold" style="font-size: 4rem;">${initials.toUpperCase()}</span>
+                        </div>
+                        <p class="text-muted mt-2 mb-0"><i class="bi bi-image me-1"></i>No photo available</p>
+                    `;
+                }
+                
+                // Show the modal
+                console.log('Showing modal...');
+                const modalElement = document.getElementById('imagePreviewModal');
+                if (modalElement) {
+                    const modal = new bootstrap.Modal(modalElement);
+                    modal.show();
+                    console.log('Modal should be visible now');
+                } else {
+                    console.error('Modal element not found!');
+                }
+            } else {
+                console.error('Some modal elements not found');
+            }
+        } catch (error) {
+            console.error('Error in openImagePreview:', error);
+        }
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('=== Page loaded, generating session content and loading default group ===');
+        
+        // Generate session tabs and content dynamically
+        generateSessionTabs();
+        generateSessionContent();
+        
+        // Show "Please select a group" message initially
+        updateStudentTable([]);
+    });
+    
+    function testImagePreview() {
+        console.log('Testing image preview...');
+        openImagePreview('/images/students/Chhiv Serhout.webp', 'Test Student', '999');
+    }
+    
+    window.testImagePreview = testImagePreview;
+    
+    // Add New Subject functionality
+    function saveNewSubject() {
+        const subjectName = document.getElementById('subjectName').value.trim();
+        const subjectCode = document.getElementById('subjectCode').value.trim();
+        const subjectDescription = document.getElementById('subjectDescription').value.trim();
+        const assignedTeacher = document.getElementById('assignedTeacher').value;
+        const alertElement = document.getElementById('subjectFormAlert');
+        const alertMessage = document.getElementById('subjectFormAlertMessage');
+        const saveBtn = document.getElementById('saveSubjectBtn');
+        const subjectNameInput = document.getElementById('subjectName');
+        const subjectCodeInput = document.getElementById('subjectCode');
+        const subjectDescriptionInput = document.getElementById('subjectDescription');
+        
+        // Clear previous errors
+        alertElement.classList.add('d-none');
+        subjectNameInput.classList.remove('is-invalid');
+        subjectCodeInput.classList.remove('is-invalid');
+        subjectDescriptionInput.classList.remove('is-invalid');
+        
+        // Validate subject name
+        if (!subjectName) {
+            showSubjectError('Subject name is required.', subjectNameInput);
+            return;
+        }
+        
+        // Validate subject code length (optional but if provided, max 20 chars)
+        if (subjectCode && subjectCode.length > 20) {
+            showSubjectError('Subject code must be 20 characters or less.', subjectCodeInput);
+            return;
+        }
+        
+        // Validate description length (optional but if provided, max 500 chars)
+        if (subjectDescription && subjectDescription.length > 500) {
+            showSubjectError('Description must be 500 characters or less.', subjectDescriptionInput);
+            return;
+        }
+        
+        // Check if subject already exists (current subjects list)
+        if (window.availableSubjects.some(subject => subject.toLowerCase() === subjectName.toLowerCase())) {
+            showSubjectError('Subject already exists. Please try another name.', subjectNameInput);
+            return;
+        }
+        
+        // Show loading state
+        saveBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Saving...';
+        saveBtn.disabled = true;
+        
+        // Create form data
+        const formData = new FormData();
+        formData.append('Name', subjectName);
+        if (subjectCode) {
+            formData.append('Code', subjectCode);
+        }
+        if (subjectDescription) {
+            formData.append('Description', subjectDescription);
+        }
+        if (assignedTeacher) {
+            formData.append('TeacherId', assignedTeacher);
+        }
+        formData.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]')?.value || '');
+        
+        // Make API call to save subject
+        fetch('/Dashboard/AddSubject', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (response.ok) {
+                // Add the new subject to all dropdowns and update system data
+                addSubjectToAllSessions(subjectName);
+                
+                // Close modal and reset form
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addSubjectModal'));
+                modal.hide();
+                resetSubjectForm();
+                
+                // Show success message
+                console.log('Subject added successfully!');
+                
+                // Show success notification instead of full page reload
+                showSuccessNotification(`Subject "${subjectName}" added successfully!`);
+            } else {
+                showSubjectError('Failed to save subject. Please try again.', null);
+            }
+        })
+        .catch(error => {
+            console.error('Error saving subject:', error);
+            showSubjectError('An error occurred while saving. Please try again.', null);
+        })
+        .finally(() => {
+            // Reset button state
+            saveBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Add Subject';
+            saveBtn.disabled = false;
+        });
+    }
+    
+    function showSubjectError(message, inputElement) {
+        const alertElement = document.getElementById('subjectFormAlert');
+        const alertMessage = document.getElementById('subjectFormAlertMessage');
+        
+        alertMessage.textContent = message;
+        alertElement.classList.remove('d-none');
+        
+        if (inputElement) {
+            inputElement.classList.add('is-invalid');
+            inputElement.focus();
+        }
+    }
+    
+    function resetSubjectForm() {
+        document.getElementById('addSubjectForm').reset();
+        document.getElementById('subjectFormAlert').classList.add('d-none');
+        document.getElementById('subjectName').classList.remove('is-invalid');
+        document.getElementById('subjectCode').classList.remove('is-invalid');
+        document.getElementById('subjectDescription').classList.remove('is-invalid');
+    }
+    
+    function addSubjectToAllSessions(subjectName) {
+        console.log('=== Adding new subject to all sessions ===');
+        console.log('Subject name:', subjectName);
+        
+        // Update both system data arrays
+        if (!window.systemData.subjects.includes(subjectName)) {
+            window.systemData.subjects.push(subjectName);
+            console.log('Added to systemData.subjects array');
+        }
+        
+        if (!window.availableSubjects.includes(subjectName)) {
+            window.availableSubjects.push(subjectName);
+            console.log('Added to availableSubjects array');
+        }
+        
+        // Add the new subject to all session subject dropdowns
+        const sessionCount = 10;
+        let updatedDropdowns = 0;
+        
+        for (let i = 0; i < sessionCount; i++) {
+            const select = document.querySelector(`#session${i}-tab-pane .subject-selector`);
+            if (select) {
+                // Check if option already exists
+                const existingOption = Array.from(select.options).find(opt => opt.value === subjectName);
+                if (!existingOption) {
+                    const option = document.createElement('option');
+                    option.value = subjectName;
+                    option.textContent = subjectName;
+                    select.appendChild(option);
+                    updatedDropdowns++;
+                    console.log(`Added subject to session ${i} dropdown`);
+                }
+            }
+        }
+        
+        // Also add to any other subject dropdowns that might exist
+        const allSubjectSelectors = document.querySelectorAll('.subject-selector');
+        allSubjectSelectors.forEach((select, index) => {
+            // Check if this subject doesn't already exist in this dropdown
+            const existingOption = Array.from(select.options).find(opt => opt.value === subjectName);
+            if (!existingOption) {
+                const option = document.createElement('option');
+                option.value = subjectName;
+                option.textContent = subjectName;
+                select.appendChild(option);
+                console.log(`Added subject to additional dropdown ${index}`);
+            }
+        });
+        
+        console.log(`Successfully added "${subjectName}" to ${updatedDropdowns} session dropdowns and system arrays`);
+        
+        // Verify the update
+        console.log('Updated systemData.subjects:', window.systemData.subjects);
+        console.log('Updated availableSubjects:', window.availableSubjects);
+    }
+    
+    function showSuccessNotification(message) {
+        // Create a temporary success alert
+        const alertHtml = `
+            <div class="alert alert-success alert-dismissible fade show position-fixed" style="top: 20px; right: 20px; z-index: 9999;" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', alertHtml);
+        
+        // Auto-remove after 3 seconds
+        setTimeout(() => {
+            const alert = document.querySelector('.alert-success.position-fixed');
+            if (alert) {
+                alert.remove();
+            }
+        }, 3000);
+    }
+    
+    // Reset form when modal is hidden
+    document.getElementById('addSubjectModal').addEventListener('hidden.bs.modal', function () {
+        resetSubjectForm();
+    });
+
+    // Load teachers for subject assignment when modal is shown
+    document.getElementById('addSubjectModal').addEventListener('show.bs.modal', function () {
+        loadTeachersForSubject();
+    });
+    
+    function loadTeachersForSubject() {
+        const teacherSelect = document.getElementById('assignedTeacher');
+        if (!teacherSelect) return;
+        
+        // Clear existing options except the default one
+        teacherSelect.innerHTML = '<option value="">Select a teacher (optional)</option>';
+        
+        // Add current teachers
+        window.systemData.teachers.forEach(teacher => {
+            const option = document.createElement('option');
+            option.value = teacher.id;
+            option.textContent = teacher.name;
+            teacherSelect.appendChild(option);
+        });
+    }
+
+    // ===== ADD GROUP FUNCTIONALITY =====
+    function saveNewGroup() {
+        console.log('=== saveNewGroup called ===');
+        
+        const groupName = document.getElementById('groupName').value.trim();
+        const groupFullName = document.getElementById('groupFullName').value.trim();
+        const assignedTeacher = document.getElementById('groupAssignedTeacher').value;
+        
+        console.log('Group form values:', { groupName, groupFullName, assignedTeacher });
+        
+        const alertElement = document.getElementById('groupFormAlert');
+        const alertMessage = document.getElementById('groupFormAlertMessage');
+        const saveBtn = document.getElementById('saveGroupBtn');
+        const groupNameInput = document.getElementById('groupName');
+        const groupFullNameInput = document.getElementById('groupFullName');
+        
+        // Clear previous errors
+        alertElement.classList.add('d-none');
+        groupNameInput.classList.remove('is-invalid');
+        groupFullNameInput.classList.remove('is-invalid');
+        
+        // Validate required fields
+        if (!groupName) {
+            console.log('Validation failed: Group name is required');
+            showGroupError('Group name is required.', groupNameInput);
+            return;
+        }
+        
+        // Validate group name length (max 100 characters per database)
+        if (groupName.length > 100) {
+            console.log('Validation failed: Group name too long');
+            showGroupError('Group name must be 100 characters or less.', groupNameInput);
+            return;
+        }
+        
+        // Check if group already exists
+        if (window.systemData.groups.some(group => group.name.toLowerCase() === groupName.toLowerCase())) {
+            console.log('Validation failed: Group name already exists');
+            showGroupError('Group name already exists. Please try another name.', groupNameInput);
+            return;
+        }
+        
+        // Show loading state
+        saveBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Saving...';
+        saveBtn.disabled = true;
+        
+        // Create form data to match the actual form fields being sent
+        const formData = new FormData();
+        formData.append('Name', groupName);  // Model expects 'Name'
+        if (groupFullName) {
+            formData.append('Description', groupFullName);
+        }
+        if (assignedTeacher && assignedTeacher !== '') {
+            formData.append('TeacherId', assignedTeacher);
+        }
+        
+        // Debug: Log what we're trying to send vs what the form actually sends
+        console.log('JavaScript attempting to send:', {
+            Name: groupName,
+            Description: groupFullName,
+            TeacherId: assignedTeacher
+        });
+        
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        console.log('Anti-forgery token found for group:', token ? 'YES' : 'NO');
+        formData.append('__RequestVerificationToken', token || '');
+        
+        console.log('Sending POST request to /Dashboard/AddGroup...');
+        console.log('FormData contents:');
+        for (let [key, value] of formData.entries()) {
+            console.log(`${key}: ${value}`);
+        }
+        
+        // Make API call to save group
+        fetch('/Dashboard/AddGroup', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: new URLSearchParams(formData)
+        })
+        .then(response => {
+            console.log('Group response received:', response.status, response.statusText);
+            return response.json().then(data => ({ status: response.status, ok: response.ok, data }));
+        })
+        .then(({ status, ok, data }) => {
+            if (ok && data.success) {
+                // Add new group to system data
+                const newGroup = {
+                    id: Date.now(), // Temporary ID until page reload
+                    name: groupName,
+                    fullName: groupFullName || groupName,
+                    assignedTeacher: assignedTeacher || 'Unassigned',
+                    teacherId: assignedTeacher ? parseInt(assignedTeacher) : 0,
+                    studentCount: 0
+                };
+                window.systemData.groups.push(newGroup);
+                
+                // Add group to all session group dropdowns
+                addGroupToAllSessions(groupName);
+                
+                // Update student modal dropdown immediately
+                updateStudentGroupDropdown();
+                
+                // Close modal and reset form
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addGroupModal'));
+                modal.hide();
+                resetGroupForm();
+                
+                // Show success notification instead of full page reload
+                showSuccessNotification(data.message || `Group "${groupName}" added successfully!`);
+            } else {
+                console.error('Server responded with error:', status, data);
+                
+                if (status === 401 || status === 403) {
+                    showGroupError('You do not have permission to add groups. Please ensure you are logged in as an administrator.', null);
+                } else {
+                    showGroupError(data.message || 'Failed to save group. Please try again.', null);
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Error saving group:', error);
+            showGroupError('An error occurred while saving. Please try again.', null);
+        })
+        .finally(() => {
+            // Reset button state
+            saveBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Add Group';
+            saveBtn.disabled = false;
+        });
+    }
+    
+    function showGroupError(message, inputElement) {
+        const alertElement = document.getElementById('groupFormAlert');
+        const alertMessage = document.getElementById('groupFormAlertMessage');
+        
+        alertMessage.textContent = message;
+        alertElement.classList.remove('d-none');
+        
+        if (inputElement) {
+            inputElement.classList.add('is-invalid');
+            inputElement.focus();
+        }
+    }
+    
+    function resetGroupForm() {
+        document.getElementById('addGroupForm').reset();
+        document.getElementById('groupFormAlert').classList.add('d-none');
+        document.getElementById('groupName').classList.remove('is-invalid');
+        document.getElementById('groupFullName').classList.remove('is-invalid');
+        console.log('Group form reset completed');
+    }
+    
+    function addGroupToAllSessions(groupName) {
+        // Add the new group to all session group dropdowns
+        const sessionCount = 10;
+        for (let i = 0; i < sessionCount; i++) {
+            const select = document.querySelector(`#session${i}-tab-pane .group-selector`);
+            if (select) {
+                const option = document.createElement('option');
+                option.value = groupName;
+                option.textContent = groupName;
+                select.appendChild(option);
+            }
+        }
+        console.log(`Added "${groupName}" to all session group dropdowns`);
+    }
+    
+    function updateStudentGroupDropdown() {
+        const groupSelect = document.getElementById('studentAssignedGroup');
+        if (!groupSelect) return;
+        
+        // Clear and reload all groups
+        groupSelect.innerHTML = '<option value="">Select Group</option>';
+        
+        // Add all groups from systemData
+        window.systemData.groups.forEach(group => {
+            const option = document.createElement('option');
+            option.value = group.id || group.name; // Use ID if available, fallback to name
+            option.textContent = `${group.name} - ${group.fullName}`;
+            groupSelect.appendChild(option);
+        });
+    }
+
+    // Reset group form when modal is hidden
+    document.getElementById('addGroupModal').addEventListener('hidden.bs.modal', function () {
+        resetGroupForm();
+    });
+
+    // ===== ADD STUDENT FUNCTIONALITY =====
+    function saveNewStudent() {
+        const firstName = document.getElementById('studentFirstName').value.trim();
+        const lastName = document.getElementById('studentLastName').value.trim();
+        const email = document.getElementById('studentEmail').value.trim();
+        const password = document.getElementById('studentPassword').value.trim();
+        const studentNumber = document.getElementById('studentNumber').value.trim();
+        const assignedGroup = document.getElementById('studentAssignedGroup').value;
+        const avatarFile = document.getElementById('studentAvatarFile').files[0];
+        
+        const alertElement = document.getElementById('studentFormAlert');
+        const alertMessage = document.getElementById('studentFormAlertMessage');
+        const saveBtn = document.getElementById('saveStudentBtn');
+        const firstNameInput = document.getElementById('studentFirstName');
+        const lastNameInput = document.getElementById('studentLastName');
+        const emailInput = document.getElementById('studentEmail');
+        const passwordInput = document.getElementById('studentPassword');
+        const studentNumberInput = document.getElementById('studentNumber');
+        
+        // Clear previous errors
+        alertElement.classList.add('d-none');
+        [firstNameInput, lastNameInput, emailInput, passwordInput, studentNumberInput].forEach(input => {
+            input.classList.remove('is-invalid');
+        });
+        
+        // Validate required fields with database constraints
+        if (!firstName) {
+            showStudentError('First name is required.', firstNameInput);
+            return;
+        }
+        
+        if (firstName.length > 100) {
+            showStudentError('First name must be 100 characters or less.', firstNameInput);
+            return;
+        }
+        
+        if (!lastName) {
+            showStudentError('Last name is required.', lastNameInput);
+            return;
+        }
+        
+        if (lastName.length > 100) {
+            showStudentError('Last name must be 100 characters or less.', lastNameInput);
+            return;
+        }
+        
+        if (!email) {
+            showStudentError('Email is required.', emailInput);
+            return;
+        }
+        
+        // Use browser's built-in email validation
+        if (!emailInput.checkValidity()) {
+            showStudentError('Please enter a valid email address.', emailInput);
+            return;
+        }
+        
+        if (!password || password.length < 6) {
+            showStudentError('Password must be at least 6 characters.', passwordInput);
+            return;
+        }
+        
+        if (!studentNumber) {
+            showStudentError('Student ID is required.', studentNumberInput);
+            return;
+        }
+        
+        if (studentNumber.length > 20) {
+            showStudentError('Student ID must be 20 characters or less.', studentNumberInput);
+            return;
+        }
+        
+        // Group assignment is now optional (assignedGroup can be empty)
+        
+        // Show loading state
+        saveBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Saving...';
+        saveBtn.disabled = true;
+        
+        // Create form data
+        const formData = new FormData();
+        formData.append('FirstName', firstName);
+        formData.append('LastName', lastName);
+        formData.append('Email', email);
+        formData.append('Password', password);
+        formData.append('StudentNumber', studentNumber);
+        // Only append GroupId if a group is selected
+        if (assignedGroup && assignedGroup !== '') {
+            formData.append('GroupId', assignedGroup);
+        }
+        if (avatarFile) {
+            formData.append('AvatarFile', avatarFile);
+        }
+        
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        formData.append('__RequestVerificationToken', token || '');
+        
+        // Check if there's a file upload
+        const hasFile = avatarFile && avatarFile.size > 0;
+        
+        // Make API call to save student
+        fetch('/Dashboard/AddStudent', {
+            method: 'POST',
+            headers: hasFile ? {} : {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: hasFile ? formData : new URLSearchParams(formData)
+        })
+        .then(response => {
+                return response.json().then(data => ({ status: response.status, ok: response.ok, data }));
+        })
+        .then(({ status, ok, data }) => {
+            if (ok && data.success) {
+                // Update group student count - find by ID instead of name
+                if (assignedGroup) {
+                    const group = window.systemData.groups.find(g => g.id.toString() === assignedGroup.toString());
+                    if (group) {
+                        group.studentCount++;
+                    }
+                }
+                
+                // Close modal and reset form
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addStudentModal'));
+                modal.hide();
+                resetStudentForm();
+                
+                // Refresh the currently active session's student list to show the new student
+                const activeTabPane = document.querySelector('.tab-pane.active');
+                if (activeTabPane) {
+                    const groupSelector = activeTabPane.querySelector('.group-selector');
+                    if (groupSelector && groupSelector.value) {
+                        const selectedGroupName = groupSelector.options[groupSelector.selectedIndex].text;
+                        if (selectedGroupName && selectedGroupName !== 'Select Group') {
+                            console.log(`Refreshing student list for active session with group: ${selectedGroupName}`);
+                            setTimeout(() => {
+                                loadStudentsForGroup(selectedGroupName);
+                            }, 500); // Small delay to ensure backend has processed the new student
+                        }
+                    }
+                }
+                
+                // Show success notification instead of full page reload
+                showSuccessNotification(data.message || `Student ${firstName} ${lastName} added successfully!`);
+            } else {
+                // Check for specific error types
+                if (status === 401 || status === 403) {
+                    showStudentError('You do not have permission to add students. Please ensure you are logged in as an administrator.', null);
+                } else {
+                    showStudentError(data.message || 'Failed to save student. Please try again.', null);
+                }
+            }
+        })
+        .catch(error => {
+            showStudentError('An error occurred while saving. Please try again.', null);
+        })
+        .finally(() => {
+            // Reset button state
+            saveBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Add Student';
+            saveBtn.disabled = false;
+        });
+    }
+    
+    function showStudentError(message, inputElement) {
+        const alertElement = document.getElementById('studentFormAlert');
+        const alertMessage = document.getElementById('studentFormAlertMessage');
+        
+        alertMessage.textContent = message;
+        alertElement.classList.remove('d-none');
+        
+        if (inputElement) {
+            inputElement.classList.add('is-invalid');
+            inputElement.focus();
+        }
+    }
+    
+    function resetStudentForm() {
+        document.getElementById('addStudentForm').reset();
+        document.getElementById('studentFormAlert').classList.add('d-none');
+        ['studentFirstName', 'studentLastName', 'studentEmail', 'studentPassword', 'studentNumber', 'studentAssignedGroup'].forEach(id => {
+            const element = document.getElementById(id);
+            if (element) element.classList.remove('is-invalid');
+        });
+    }
+
+    // Reset student form when modal is hidden
+    document.getElementById('addStudentModal').addEventListener('hidden.bs.modal', function () {
+        resetStudentForm();
+    });
+    
+    // Load teachers for group assignment when modal is shown
+    document.getElementById('addGroupModal').addEventListener('show.bs.modal', function () {
+        console.log('=== Add Group Modal Opening ===');
+        loadTeachersForGroup();
+    });
+    
+    function loadTeachersForGroup() {
+        const teacherSelect = document.getElementById('groupAssignedTeacher');
+        if (!teacherSelect) return;
+        
+        // Clear existing options except the default one
+        teacherSelect.innerHTML = '<option value="">Select Teacher</option>';
+        
+        // Add current teachers
+        window.systemData.teachers.forEach(teacher => {
+            const option = document.createElement('option');
+            option.value = teacher.id;
+            option.textContent = teacher.name;
+            teacherSelect.appendChild(option);
+        });
+    }
+    
+    // Load groups for student assignment when modal is shown
+    document.getElementById('addStudentModal').addEventListener('show.bs.modal', function () {
+        console.log('=== Add Student Modal Opening ===');
+        loadGroupsForStudent();
+    });
+    
+    function loadGroupsForStudent() {
+        console.log('=== loadGroupsForStudent called ===');
+        
+        const groupSelect = document.getElementById('studentAssignedGroup');
+        if (!groupSelect) {
+            console.error('studentAssignedGroup element not found');
+            return;
+        }
+        
+        console.log('Available groups:', window.systemData.groups);
+        
+        // Clear existing options except the default one
+        groupSelect.innerHTML = '<option value="">Select Group</option>';
+        
+        // Add current groups
+        window.systemData.groups.forEach((group, index) => {
+            const option = document.createElement('option');
+            option.value = group.id;
+            option.textContent = `${group.name} - ${group.fullName}`;
+            groupSelect.appendChild(option);
+            console.log(`Added group ${index}: ID=${group.id}, Name=${group.name}`);
+        });
+        
+        console.log(`Total groups loaded: ${window.systemData.groups.length}`);
+    }
+
+    console.log('Functions defined inline - checking availability:');
+    console.log('applySelectedDate available:', typeof applySelectedDate);
+    console.log('changeGroupInSession available:', typeof changeGroupInSession);
+    console.log('openImagePreview available:', typeof openImagePreview);
+    console.log('testImagePreview available:', typeof testImagePreview);
+    console.log('saveNewSubject available:', typeof saveNewSubject);
+    console.log('saveNewGroup available:', typeof saveNewGroup);
+    console.log('saveNewStudent available:', typeof saveNewStudent);
+    console.log('Entity system data:', window.systemData);
+    console.log('To test image preview, run: testImagePreview() in console');
+    
+    // Debug API Test Function
+    function testAPI() {
+        console.log('=== API Test Function Called ===');
+        
+        // Test 1: Simple test endpoint
+        const testUrl1 = '/Dashboard/TestAPI';
+        console.log('Testing URL 1:', testUrl1);
+        
+        fetch(testUrl1)
+            .then(response => {
+                console.log('Test 1 response status:', response.status);
+                console.log('Test 1 response ok:', response.ok);
+                console.log('Test 1 response url:', response.url);
+                return response.text();
+            })
+            .then(text => {
+                console.log('Test 1 raw response:', text);
+                
+                // Test 2: Students endpoint with test data
+                const testUrl2 = '/Dashboard/GetStudentsByGroup?groupName=TEST';
+                console.log('Testing URL 2:', testUrl2);
+                
+                return fetch(testUrl2);
+            })
+            .then(response => {
+                console.log('Test 2 response status:', response.status);
+                console.log('Test 2 response ok:', response.ok);
+                return response.text();
+            })
+            .then(text => {
+                console.log('Test 2 raw response:', text);
+                alert('API Tests Complete - check console for details');
+            })
+            .catch(error => {
+                console.error('Test API error:', error);
+                alert('API Test Error: ' + error.message);
+            });
+    }
+    
+    console.log('To test API directly, run: testAPI() in console');
+    
+    // Seed sample data function
+    function seedSampleData() {
+        if (!confirm('This will add sample groups and students to your database. Are you sure you want to continue?')) {
+            return;
+        }
+        
+        console.log('=== Seeding sample data ===');
+        
+        // Show loading state
+        const button = event.target;
+        const originalText = button.textContent;
+        button.textContent = 'Seeding...';
+        button.disabled = true;
+        
+        // Create form data with anti-forgery token
+        const formData = new FormData();
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        if (token) {
+            formData.append('__RequestVerificationToken', token);
+        }
+        
+        fetch('/Dashboard/SeedSampleData', {
+            method: 'POST',
+            headers: {
+                'RequestVerificationToken': token
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Sample data seeded successfully! The page will reload to show the new data.');
+                // Reload the page to show the new data
+                window.location.reload();
+            } else {
+                alert('Error seeding data: ' + (data.message || 'Unknown error'));
+            }
+        })
+        .catch(error => {
+            console.error('Error seeding data:', error);
+            alert('Error seeding data: ' + error.message);
+        })
+        .finally(() => {
+            // Reset button state
+            button.textContent = originalText;
+            button.disabled = false;
+        });
+    }
+
+    // Update ProfilePicture for existing students
+    function updateExistingStudentsProfilePictures() {
+        if (!confirm('This will update ProfilePicture field for existing students based on available image files. Continue?')) {
+            return;
+        }
+        
+        console.log('=== Updating ProfilePictures for existing students ===');
+        
+        // Show loading state
+        const button = event.target;
+        const originalText = button.textContent;
+        button.textContent = 'Updating...';
+        button.disabled = true;
+        
+        fetch('/Dashboard/UpdateExistingStudentsProfilePictures', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(`ProfilePicture updated successfully!\nUpdated: ${data.updatedCount} students\nTotal checked: ${data.totalChecked} students`);
+                // Reload student data to reflect changes
+                const currentGroup = document.getElementById('groupSelect')?.value;
+                if (currentGroup) {
+                    loadStudentsForGroup(currentGroup);
+                }
+            } else {
+                alert('Error updating ProfilePictures: ' + (data.message || 'Unknown error'));
+            }
+        })
+        .catch(error => {
+            console.error('Error updating ProfilePictures:', error);
+            alert('Error updating ProfilePictures: ' + error.message);
+        })
+        .finally(() => {
+            // Reset button state
+            button.textContent = originalText;
+            button.disabled = false;
+        });
+    }
+</script>
+
+@section Scripts {
+    
+    <style>
+        .radio-present:checked {
+            accent-color: #1eff00;
+        }
+        
+        .radio-late:checked {
+            accent-color: #ffbb00;
+        }
+        
+        .radio-absent:checked {
+            accent-color: #dc3545;
+        }
+        
+        .radio-present,
+        .radio-late,
+        .radio-absent {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .table tbody tr {
+            vertical-align: middle;
+        }
+        
+        .table tbody td {
+            padding: 12px 8px;
+        }
+        
+        .student-info {
+            min-width: 180px;
+        }
+        
+        .student-avatar {
+            transition: transform 0.2s ease-in-out;
+        }
+        
+        .student-avatar:hover {
+            transform: scale(1.1);
+        }
+        
+        .table input[type="radio"] {
+            transform: scale(1.2);
+            margin: 0 3px;
+        }
+        
+        .table input[type="checkbox"] {
+            transform: scale(1.2);
+        }
+        
+        .attendance-controls label {
+            margin-right: 8px;
+            cursor: pointer;
+        }
+        
+        .attendance-controls label:hover {
+            opacity: 0.7;
+        }
+        
+        .student-avatar-clickable:hover,
+        .student-initials-clickable:hover {
+            border-color: #007bff !important;
+        }
+        
+        /* Session tab styling to ensure primary color is maintained when active */
+        #myTab .nav-link.active {
+            background-color: #0d6efd !important;
+            border-color: #0d6efd !important;
+            color: white !important;
+        }
+        
+        #myTab .nav-link:not(.active) {
+            background-color: #f8f9fa !important;
+            border-color: #0d6efd !important;
+            color: #0d6efd !important;
+        }
+        
+        #myTab .nav-link:hover:not(.active) {
+            background-color: #e7f1ff !important;
+            border-color: #0d6efd !important;
+            color: #0d6efd !important;
+        }
+        
+        #imagePreviewModal .modal-body {
+            padding: 2rem;
+        }
+        
+        #imagePreviewContainer {
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-lg {
+            max-width: 600px;
+        }
+        
+        .student-avatar-clickable,
+        .student-initials-clickable {
+            transition: all 0.2s ease-in-out !important;
+        }
+    </style>
+    
+    <script>
+        window.currentTeacher = '@(User.Identity?.Name ?? "Unknown")';
+    </script>
+}

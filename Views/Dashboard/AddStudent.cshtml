@@ -1,0 +1,84 @@
+@*
+    Add Student Modal
+*@
+@using StudentAttendanceSystem.Models
+@{
+}
+<div class="modal fade" id="addStudentModal" tabindex="-1" aria-labelledby="addStudentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addStudentModalLabel">Add New Student</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="studentFormAlert" class="alert alert-danger d-none" role="alert">
+                    <span id="studentFormAlertMessage"></span>
+                </div>
+                <form id="addStudentForm" onsubmit="event.preventDefault(); saveNewStudent();">
+                    @Html.AntiForgeryToken()
+                    <div class="form-group mb-3">
+                        <label for="studentFirstName" class="form-label">First Name</label>
+                        <input id="studentFirstName" name="FirstName" class="form-control" required />
+                        <span class="text-danger"></span>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="studentLastName" class="form-label">Last Name</label>
+                        <input id="studentLastName" name="LastName" class="form-control" required />
+                        <span class="text-danger"></span>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="studentEmail" class="form-label">Email</label>
+                        <input id="studentEmail" name="Email" class="form-control" type="email" required />
+                        <span class="text-danger"></span>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="studentPassword" class="form-label">Password</label>
+                        <input id="studentPassword" name="Password" class="form-control" type="password" required />
+                        <span class="text-danger"></span>
+                    </div>
+                    <div class="form-group mb-3">
+                        <label for="studentNumber" class="form-label">Student ID</label>
+                        <input id="studentNumber" name="StudentNumber" class="form-control" placeholder="e.g., STU001" required />
+                        <span class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="studentAssignedGroup" class="form-label">Assign to Group</label>
+                        <select id="studentAssignedGroup" name="GroupId" class="form-select">
+                            <option value="">Select a group (optional)...</option>
+                            @if (ViewBag.Groups != null)
+                            {
+                                @foreach (var group in (List<Group>)ViewBag.Groups)
+                                {
+                                    <option value="@group.Id">@group.Name</option>
+                                }
+                            }
+                        </select>
+                        <span class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="studentAvatarFile" class="form-label">Student Photo</label>
+                        <input id="studentAvatarFile" name="AvatarFile" type="file" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.svg,image/*" />
+                        <div class="form-text">
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Supported formats: JPG, PNG, GIF, WebP, BMP, SVG (Max: 5MB)
+                            </small>
+                        </div>
+                        <span class="text-danger"></span>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>Cancel
+                </button>
+                <button type="button" class="btn btn-primary" id="saveStudentBtn" onclick="saveNewStudent()">
+                    <i class="bi bi-check-circle me-2"></i>Add Student
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

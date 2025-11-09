@@ -1,0 +1,205 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="text-center mb-5">
+                <h1 class="display-4 text-primary">Welcome to Student Attendance System</h1>
+                <p class="lead text-muted">Manage and track student attendance efficiently</p>
+            </div>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="row">
+                    <div class="col-12 mb-4">
+                        <div class="alert alert-info" role="alert">
+                            <i class="bi bi-info-circle-fill me-2"></i>
+                            Hello <strong>@User.Identity.Name</strong>! Welcome back to the system.
+                        </div>
+                    </div>
+                </div>
+
+                @if (User.IsInRole("admin"))
+                {
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-speedometer2 text-primary" style="font-size: 3rem;"></i>
+                                    <h5 class="card-title mt-3">Admin Dashboard</h5>
+                                    <p class="card-text">Manage teachers, students, and attendance sessions</p>
+                                    <a href="@Url.Action("DashboardIndex", "Dashboard")" class="btn btn-primary">
+                                        <i class="bi bi-arrow-right-circle me-2"></i>Go to Dashboard
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-person-fill-gear text-success" style="font-size: 3rem;"></i>
+                                    <h5 class="card-title mt-3">User Management</h5>
+                                    <p class="card-text">Manage your profile and account settings</p>
+                                    <a href="@Url.Page("/Account/Manage/Index", new { area = "Identity" })" class="btn btn-outline-success">
+                                        <i class="bi bi-gear me-2"></i>Manage Profile
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Teachers List for Admin -->
+                    @if (ViewBag.Teachers != null && ((List<StudentAttendanceSystem.Models.Teacher>)ViewBag.Teachers).Any())
+                    {
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="bi bi-people-fill me-2"></i>Created Teachers</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="table-responsive">
+                                            <table class="table table-hover">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Name</th>
+                                                        <th>Email</th>
+                                                        <th>Specialization</th>
+                                                        <th>Hire Date</th>
+                                                        <th>Status</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var teacher in (List<StudentAttendanceSystem.Models.Teacher>)ViewBag.Teachers)
+                                                    {
+                                                        <tr>
+                                                            <td>
+                                                                @if (!string.IsNullOrEmpty(teacher.User.Avatar))
+                                                                {
+                                                                    <img src="@teacher.User.Avatar" alt="Avatar" class="rounded-circle me-2" style="width: 30px; height: 30px; object-fit: cover;" />
+                                                                }
+                                                                @teacher.User.FullName
+                                                            </td>
+                                                            <td>@teacher.User.Email</td>
+                                                            <td>@(string.IsNullOrEmpty(teacher.Specialization) ? "Not specified" : teacher.Specialization)</td>
+                                                            <td>@teacher.HireDate.ToString("MMM dd, yyyy")</td>
+                                                            <td>
+                                                                <span class="badge bg-success">Active</span>
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else if (User.IsInRole("teacher"))
+                {
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-clipboard-check text-primary" style="font-size: 3rem;"></i>
+                                    <h5 class="card-title mt-3">Attendance Dashboard</h5>
+                                    <p class="card-text">Mark attendance and manage your classes</p>
+                                    <a href="@Url.Action("DashboardIndex", "Dashboard")" class="btn btn-primary">
+                                        <i class="bi bi-arrow-right-circle me-2"></i>Go to Dashboard
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-person-circle text-success" style="font-size: 3rem;"></i>
+                                    <h5 class="card-title mt-3">My Profile</h5>
+                                    <p class="card-text">Update your profile and account settings</p>
+                                    <a href="@Url.Page("/Account/Manage/Index", new { area = "Identity" })" class="btn btn-outline-success">
+                                        <i class="bi bi-gear me-2"></i>Manage Profile
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card shadow-sm">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-person-circle text-info" style="font-size: 3rem;"></i>
+                                    <h5 class="card-title mt-3">Welcome Student</h5>
+                                    <p class="card-text">Manage your profile and view your information</p>
+                                    <a href="@Url.Page("/Account/Manage/Index", new { area = "Identity" })" class="btn btn-info">
+                                        <i class="bi bi-gear me-2"></i>Manage Profile
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Quick Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4 text-center">
+                                        <i class="bi bi-calendar-check text-primary" style="font-size: 2rem;"></i>
+                                        <h6 class="mt-2">Today's Date</h6>
+                                        <p class="text-muted">@DateTime.Now.ToString("MMMM dd, yyyy")</p>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <i class="bi bi-clock text-warning" style="font-size: 2rem;"></i>
+                                        <h6 class="mt-2">Current Time</h6>
+                                        <p class="text-muted">@DateTime.Now.ToString("HH:mm")</p>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <i class="bi bi-person-badge text-success" style="font-size: 2rem;"></i>
+                                        <h6 class="mt-2">Your Role</h6>
+                                        <p class="text-muted">
+                                            @if (User.IsInRole("admin"))
+                                            {
+                                                <span class="badge bg-danger">Administrator</span>
+                                            }
+                                            else if (User.IsInRole("teacher"))
+                                            {
+                                                <span class="badge bg-primary">Teacher</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-info">Student</span>
+                                            }
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="row">
+                    <div class="col-12 text-center">
+                        <h3>Please log in to access the system</h3>
+                        <p class="text-muted">Student Attendance Management System</p>
+                        <a href="@Url.Page("/Account/Login", new { area = "Identity" })" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Login
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
